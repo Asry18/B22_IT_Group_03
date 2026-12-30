@@ -38,67 +38,91 @@ public class PlantApiSteps {
         return plantApi;
     }
 
+    private String uniquePlantName(String namePrefix) {
+        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 100000);
+        String plantName = (namePrefix + " " + uniqueSuffix).trim();
+        return plantName.length() > 25 ? plantName.substring(0, 25).trim() : plantName;
+    }
+
+    private void submitCreatePlant(Map<String, Object> payload) {
+        ctx.lastResponse = plantApi().createPlant(payload, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+
+        // Register automatic cleanup whenever a plant is created
+        if (ctx.lastResponse.status() == 201) {
+            long createdId = ctx.lastResponseJson.path("data").path("id").asLong(-1);
+            if (createdId > 0) {
+                final long idToDelete = createdId;
+                ctx.addCleanup(() -> plantApi().deletePlant(idToDelete, ctx.adminToken));
+            }
+        }
+    }
+
     @Given("I am authenticated as Admin via API")
     public void authenticateAsAdmin() {
         AuthClient authClient = new AuthClient(ctx.api);
         ctx.adminToken = authClient.loginAdmin(ConfigManager.adminUser(), ConfigManager.adminPass());
     }
 
+    @Given("a plant already exists with name prefix {string} price {double} and quantity {int}")
+    public void seedExistingPlant(String namePrefix, double price, int quantity) {
+        postNewPlantWithUniqueName(namePrefix, price, quantity);
+        assertEquals(201, ctx.lastResponse.status(), "Failed to seed plant: " + ctx.lastResponse.text());
+    }
+
     @When("I POST a new plant with name prefix {string} price {double} and quantity {int} in a valid sub-category")
     public void postNewPlantWithUniqueName(String namePrefix, double price, int quantity) {
         long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
-        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 100000);
-        String plantName = (namePrefix + " " + uniqueSuffix).trim();
-        if (plantName.length() > 25) {
-            plantName = plantName.substring(0, 25).trim();
-        }
-        this.lastCreatedPlantName = plantName;
+        this.lastCreatedPlantName = uniquePlantName(namePrefix);
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("name", plantName);
+        payload.put("name", lastCreatedPlantName);
         payload.put("categoryId", subCategoryId);
         payload.put("price", price);
         payload.put("quantity", quantity);
 
-        ctx.lastResponse = plantApi().createPlant(payload, ctx.adminToken);
-        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
-
-        // Register automatic cleanup if the plant was created
-        if (ctx.lastResponse.status() == 201) {
-            long createdId = ctx.lastResponseJson.path("data").path("id").asLong(-1);
-            if (createdId > 0) {
-                final long idToDelete = createdId;
-                ctx.addCleanup(() -> plantApi().deletePlant(idToDelete, ctx.adminToken));
-            }
-        }
+        submitCreatePlant(payload);
     }
 
     @When("I POST a new plant with name prefix {string} raw price {string} and quantity {int} in a valid sub-category")
     public void postNewPlantWithRawPrice(String namePrefix, String rawPrice, int quantity) {
         long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
-        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 100000);
-        String plantName = (namePrefix + " " + uniqueSuffix).trim();
-        if (plantName.length() > 25) {
-            plantName = plantName.substring(0, 25).trim();
-        }
-        this.lastCreatedPlantName = plantName;
+        this.lastCreatedPlantName = uniquePlantName(namePrefix);
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("name", plantName);
+        payload.put("name", lastCreatedPlantName);
         payload.put("categoryId", subCategoryId);
         payload.put("price", rawPrice);
         payload.put("quantity", quantity);
 
-        ctx.lastResponse = plantApi().createPlant(payload, ctx.adminToken);
-        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+        submitCreatePlant(payload);
+    }
 
-        if (ctx.lastResponse.status() == 201) {
-            long createdId = ctx.lastResponseJson.path("data").path("id").asLong(-1);
-            if (createdId > 0) {
-                final long idToDelete = createdId;
-                ctx.addCleanup(() -> plantApi().deletePlant(idToDelete, ctx.adminToken));
-            }
-        }
+    @When("I POST a duplicate plant with the same name in uppercase price {double} and quantity {int}")
+    public void postDuplicateUppercasePlant(double price, int quantity) {
+        long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", lastCreatedPlantName.toUpperCase());
+        payload.put("categoryId", subCategoryId);
+        payload.put("price", price);
+        payload.put("quantity", quantity);
+
+        submitCreatePlant(payload);
+    }
+
+    @When("I POST a new plant with name prefix {string} price {double} and quantity {int} in a main category")
+    public void postPlantInMainCategory(String namePrefix, double price, int quantity) {
+        long mainCategoryId = plantApi().getFirstMainCategoryId(ctx.adminToken);
+        this.lastCreatedPlantName = uniquePlantName(namePrefix);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", lastCreatedPlantName);
+        payload.put("categoryId", mainCategoryId);
+        payload.put("price", price);
+        payload.put("quantity", quantity);
+
+        submitCreatePlant(payload);
     }
 
     @Then("the API response status should be {int}")

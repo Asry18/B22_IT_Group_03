@@ -48,3 +48,18 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 400
     And the API response should have success false and message "Validation failed"
     And the API response field error for "quantity" should be "Quantity cannot be negative"
+
+  @TC_API_MD2_07
+  Scenario: Reject POST plant with case-insensitive duplicate plant name
+    Given a plant already exists with name prefix "QA Dup" price 12.5 and quantity 10
+    When I POST a duplicate plant with the same name in uppercase price 5 and quantity 1
+    Then the API response status should be 409
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "name" should be "Plant name already exists"
+
+  @TC_API_MD2_08
+  Scenario: Reject POST plant assigned to a main category instead of a sub-category
+    When I POST a new plant with name prefix "QA MainCat" price 5 and quantity 1 in a main category
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "categoryId" should be "Category must be a sub-category"

@@ -109,6 +109,31 @@ public class PlantApiClient {
         return parseJson(subResp).path("data").path("id").asLong();
     }
 
+    /**
+     * Returns the ID of an existing main category, or creates a fallback main category if none exist.
+     */
+    public long getFirstMainCategoryId(String token) {
+        APIResponse response = listMainCategories(token);
+        if (response.status() != 200) {
+            throw new IllegalStateException(
+                    "Failed to list main categories (HTTP " + response.status() + "): " + response.text()
+            );
+        }
+
+        JsonNode data = parseJson(response).path("data");
+        if (data.isArray() && !data.isEmpty()) {
+            return data.get(0).path("id").asLong();
+        }
+
+        APIResponse mainResp = createCategory("Indoor", null, token);
+        if (mainResp.status() != 201) {
+            throw new IllegalStateException(
+                    "Failed to create fallback main category (HTTP " + mainResp.status() + "): " + mainResp.text()
+            );
+        }
+        return parseJson(mainResp).path("data").path("id").asLong();
+    }
+
     public static JsonNode parseJson(APIResponse response) {
         try {
             return MAPPER.readTree(response.text());
