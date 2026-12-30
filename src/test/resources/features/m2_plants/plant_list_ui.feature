@@ -20,3 +20,18 @@ Feature: M2 Admin Plant List UI
     And Admin searches for "aLoE" in the plant search box
     Then the first test plant should be visible in the plant list
     And the second test plant should not be visible in the plant list
+
+  @TC_UI_MD2_03
+  Scenario: Category filter by grouped main category applies immediately and filters plants
+    Given isolated UI categories and plants exist across two sub-categories of a main category and another main category
+    When Admin opens the Plant Management page
+    And Admin selects the grouped "All" option for the first main category
+    Then the browser URL should contain the first main category filter parameter
+    And both plants under the first main category should be visible and the other main category plant should be hidden
+
+  @TC_UI_MD2_04 @known-bug @BUG_M2_004
+  Scenario: Low stock badge displays for quantities 0 and 4 and is hidden for quantity 5
+    Given three test plants exist with quantities 0, 4, and 5
+    When Admin opens the Plant Management page
+    Then the Low badge should be visible for the quantity 0 plant and quantity 4 plant
+    And the Low badge should not be visible for the quantity 5 plant

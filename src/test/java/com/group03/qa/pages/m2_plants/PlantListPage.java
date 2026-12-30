@@ -3,6 +3,7 @@ package com.group03.qa.pages.m2_plants;
 import com.group03.qa.config.ConfigManager;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.SelectOption;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import java.util.List;
@@ -75,5 +76,30 @@ public class PlantListPage {
     public boolean hasEditAndDeleteActions(String plantName) {
         Locator row = rowForPlant(plantName).first();
         return row.locator(".btn-edit").isVisible() && row.locator(".btn-delete").isVisible();
+    }
+
+    public void selectCategoryByLabel(String optionLabel) {
+        // Wait until async category dropdown options are populated
+        page.waitForCondition(() ->
+                page.locator("[data-testid='plant-category-filter'] option")
+                        .allInnerTexts()
+                        .stream()
+                        .anyMatch(t -> t.trim().equals(optionLabel))
+        );
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/admin/plants") && resp.status() == 200,
+                () -> page.locator("[data-testid='plant-category-filter']")
+                        .selectOption(new SelectOption().setLabel(optionLabel))
+        );
+        waitForTableLoaded();
+    }
+
+    public String currentUrl() {
+        return page.url();
+    }
+
+    public boolean hasLowBadge(String plantName) {
+        Locator badge = rowForPlant(plantName).first().locator(".badge-low");
+        return badge.count() > 0 && badge.first().isVisible();
     }
 }

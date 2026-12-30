@@ -7,6 +7,7 @@ import com.group03.qa.context.TestContext;
 import com.group03.qa.pages.common.AdminLoginPage;
 import com.group03.qa.pages.m2_plants.PlantListPage;
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.options.RequestOptions;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -31,6 +32,16 @@ public class PlantUiSteps {
 
     private String firstPlantName;
     private String secondPlantName;
+
+    private long uiFilterMainCatId;
+    private String uiFilterMainCatName;
+    private String uiFilterPlantA;
+    private String uiFilterPlantB;
+    private String uiOtherMainPlant;
+
+    private String qty0PlantName;
+    private String qty4PlantName;
+    private String qty5PlantName;
 
     public PlantUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -125,6 +136,88 @@ public class PlantUiSteps {
     public void verifySecondPlantNotVisible() {
         assertFalse(plantListPage().isPlantVisible(secondPlantName),
                 "Expected plant NOT to be visible: " + secondPlantName);
+    }
+
+    @Given("isolated UI categories and plants exist across two sub-categories of a main category and another main category")
+    public void seedIsolatedUiCategoriesAndPlants() {
+        ensureAdminToken();
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+
+        this.uiFilterMainCatName = "U1" + tag;
+        this.uiFilterMainCatId = createSeedCategory(uiFilterMainCatName, null);
+        long sub1A = createSeedCategory("UA" + tag, uiFilterMainCatId);
+        long sub1B = createSeedCategory("UB" + tag, uiFilterMainCatId);
+
+        long main2Id = createSeedCategory("U2" + tag, null);
+        long sub2A = createSeedCategory("UC" + tag, main2Id);
+
+        this.uiFilterPlantA = createSeedPlant("AAA IndA " + tag, sub1A, 12.5, 10);
+        this.uiFilterPlantB = createSeedPlant("AAB IndB " + tag, sub1B, 8.0, 6);
+        this.uiOtherMainPlant = createSeedPlant("AAA Out " + tag, sub2A, 15.0, 5);
+    }
+
+    @When("Admin selects the grouped \"All\" option for the first main category")
+    public void selectGroupedAllFirstMainCategory() {
+        plantListPage().selectCategoryByLabel("All " + uiFilterMainCatName);
+    }
+
+    @Then("the browser URL should contain the first main category filter parameter")
+    public void verifyUrlContainsMainCategoryId() {
+        String url = plantListPage().currentUrl();
+        assertTrue(url.contains("categoryId=" + uiFilterMainCatId),
+                "Expected URL to contain categoryId=" + uiFilterMainCatId + " but was: " + url);
+    }
+
+    @Then("both plants under the first main category should be visible and the other main category plant should be hidden")
+    public void verifyFilteredCategoryUiRows() {
+        assertTrue(plantListPage().isPlantVisible(uiFilterPlantA),
+                "Expected plant visible: " + uiFilterPlantA);
+        assertTrue(plantListPage().isPlantVisible(uiFilterPlantB),
+                "Expected plant visible: " + uiFilterPlantB);
+        assertFalse(plantListPage().isPlantVisible(uiOtherMainPlant),
+                "Expected plant hidden: " + uiOtherMainPlant);
+    }
+
+    @Given("three test plants exist with quantities {int}, {int}, and {int}")
+    public void seedThreePlantsWithQuantities(int q1, int q2, int q3) {
+        ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+
+        this.qty0PlantName = createSeedPlant("AAA Qty0 " + tag, subCategoryId, 10.0, q1);
+        this.qty4PlantName = createSeedPlant("AAA Qty4 " + tag, subCategoryId, 10.0, q2);
+        this.qty5PlantName = createSeedPlant("AAA Qty5 " + tag, subCategoryId, 10.0, q3);
+    }
+
+    @Then("the Low badge should be visible for the quantity 0 plant and quantity 4 plant")
+    public void verifyLowBadgeVisibleForQty0And4() {
+        assertTrue(plantListPage().hasLowBadge(qty0PlantName),
+                "Expected Low badge for qty=0 plant: " + qty0PlantName);
+        assertTrue(plantListPage().hasLowBadge(qty4PlantName),
+                "Expected Low badge for qty=4 plant: " + qty4PlantName);
+    }
+
+    @Then("the Low badge should not be visible for the quantity 5 plant")
+    public void verifyLowBadgeHiddenForQty5() {
+        assertFalse(plantListPage().hasLowBadge(qty5PlantName),
+                "BUG_M2_004: Expected NO Low badge for qty=5 plant: " + qty5PlantName);
+    }
+
+    private void ensureAdminToken() {
+        if (ctx.adminToken == null) {
+            ctx.adminToken = new AuthClient(ctx.api).loginAdmin(ConfigManager.adminUser(), ConfigManager.adminPass());
+        }
+    }
+
+    private long createSeedCategory(String name, Long parentId) {
+        APIResponse resp = plantApi().createCategory(name, parentId, ctx.adminToken);
+        assertEquals(201, resp.status(), "Failed to seed category '" + name + "': " + resp.text());
+        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        ctx.addCleanup(() -> ctx.api.delete(
+                "/api/admin/categories/" + id,
+                RequestOptions.create().setHeader("Authorization", "Bearer " + ctx.adminToken)
+        ));
+        return id;
     }
 
     private String createSeedPlant(String rawName, long subCategoryId, double price, int quantity) {
