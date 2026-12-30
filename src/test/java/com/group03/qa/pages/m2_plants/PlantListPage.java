@@ -129,4 +129,25 @@ public class PlantListPage {
     public void clickDeleteForPlant(String plantName) {
         rowForPlant(plantName).first().locator(".btn-delete").click();
     }
+
+    public void openWithCategory(long categoryId) {
+        page.navigate(ConfigManager.baseUrl() + "/admin/plants?categoryId=" + categoryId);
+        waitForTableLoaded();
+    }
+
+    public void clickPageNumber(int pageNumber) {
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/admin/plants")
+                        && resp.url().contains("page=" + pageNumber)
+                        && resp.status() == 200,
+                () -> page.locator("[data-testid='pagination'] a, [data-testid='pagination'] button")
+                        .getByText(String.valueOf(pageNumber), new Locator.GetByTextOptions().setExact(true))
+                        .click()
+        );
+        waitForTableLoaded();
+    }
+
+    public int getRowCount() {
+        return page.locator("#plants-body td.plant-name").count();
+    }
 }

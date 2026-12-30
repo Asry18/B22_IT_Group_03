@@ -41,3 +41,10 @@ Feature: M2 Admin Plant List UI
     When Admin opens the Plant Management page
     And Admin searches for "zzzzz" in the plant search box
     Then the plant list should display "No plants found" with an empty summary line
+
+  @TC_UI_MD2_16 @known-bug @BUG_M2_003
+  Scenario: Plant list Page 2 displays remaining 3 of 13 plants without skipping record 11
+    Given 13 UI test plants exist under an isolated sub-category for UI pagination
+    When Admin opens the Plant Management page filtered to the UI pagination sub-category
+    And Admin clicks page 2 in the pagination bar
+    Then Page 2 should display 3 plants with summary "Showing 11–13 of 13 plants"

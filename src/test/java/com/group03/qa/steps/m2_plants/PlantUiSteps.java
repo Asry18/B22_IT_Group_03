@@ -53,6 +53,8 @@ public class PlantUiSteps {
     private long formSubCatId;
     private String uiCreatedPlantName;
     private String seededUiPlantName;
+    private long seededUiPlantId;
+    private long uiPaginationSubCatId;
 
     public PlantUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -439,6 +441,69 @@ public class PlantUiSteps {
                 "Expected deleted plant to be removed: " + seededUiPlantName);
     }
 
+    @Given("a UI test sale of quantity {int} exists for the seeded UI test plant")
+    public void createSaleForSeededUiPlant(int quantity) {
+        ensureAdminToken();
+        Map<String, Object> body = new HashMap<>();
+        body.put("plantId", seededUiPlantId);
+        body.put("quantity", quantity);
+
+        APIResponse resp = ctx.api.post(
+                "/api/admin/sales",
+                RequestOptions.create()
+                        .setHeader("Authorization", "Bearer " + ctx.adminToken)
+                        .setData(body)
+        );
+        assertEquals(201, resp.status(), "Failed to create UI test sale: " + resp.text());
+        long saleId = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        ctx.addCleanup(() -> ctx.api.delete(
+                "/api/admin/sales/" + saleId,
+                RequestOptions.create().setHeader("Authorization", "Bearer " + ctx.adminToken)
+        ));
+    }
+
+    @When("Admin cancels the delete confirmation dialog")
+    public void cancelDeleteModal() {
+        deleteModal().cancel();
+    }
+
+    @Then("the seeded UI test plant should still be visible in the plant list")
+    public void verifySeededPlantStillVisible() {
+        assertTrue(plantListPage().isPlantVisible(seededUiPlantName),
+                "Expected plant to remain visible: " + seededUiPlantName);
+    }
+
+    @Given("{int} UI test plants exist under an isolated sub-category for UI pagination")
+    public void seedPlantsForUiPagination(int count) {
+        ensureAdminToken();
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        long mainId = createSeedCategory("UP" + tag, null);
+        this.uiPaginationSubCatId = createSeedCategory("US" + tag, mainId);
+        for (int i = 1; i <= count; i++) {
+            createSeedPlant(String.format("UPg%02d %s", i, tag), uiPaginationSubCatId, 10.0 + i, 6);
+        }
+    }
+
+    @When("Admin opens the Plant Management page filtered to the UI pagination sub-category")
+    public void openPlantListForPaginationSubCategory() {
+        plantListPage().openWithCategory(uiPaginationSubCatId);
+    }
+
+    @When("Admin clicks page {int} in the pagination bar")
+    public void clickPaginationPage(int pageNumber) {
+        plantListPage().clickPageNumber(pageNumber);
+    }
+
+    @Then("Page 2 should display {int} plants with summary {string}")
+    public void verifyPage2RowsAndSummary(int expectedRows, String expectedSummary) {
+        int actualRows = plantListPage().getRowCount();
+        String actualSummary = plantListPage().getSummaryText();
+        assertEquals(expectedRows, actualRows,
+                "BUG_M2_003: Expected " + expectedRows + " rows on Page 2, got " + actualRows
+                        + " (summary: '" + actualSummary + "')");
+        assertEquals(expectedSummary, actualSummary);
+    }
+
     private void registerCleanupByPlantName(String plantName) {
         ensureAdminToken();
         APIResponse searchResp = plantApi().searchPlantsByName(plantName, ctx.adminToken);
@@ -482,6 +547,7 @@ public class PlantUiSteps {
         APIResponse resp = plantApi().createPlant(payload, ctx.adminToken);
         assertEquals(201, resp.status(), "Failed to seed plant '" + name + "': " + resp.text());
         long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        this.seededUiPlantId = id;
         ctx.addCleanup(() -> plantApi().deletePlant(id, ctx.adminToken));
         return name;
     }
