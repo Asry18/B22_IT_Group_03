@@ -102,4 +102,12 @@ public class PlantListPage {
         Locator badge = rowForPlant(plantName).first().locator(".badge-low");
         return badge.count() > 0 && badge.first().isVisible();
     }
+
+    public String getTableBodyText() {
+        return page.locator("#plants-body").innerText().trim();
+    }
+
+    public String getSummaryText() {
+        return page.locator("[data-testid='list-summary']").innerText().trim();
+    }
 }

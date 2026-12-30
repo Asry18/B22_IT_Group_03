@@ -5,6 +5,7 @@ import com.group03.qa.api.PlantApiClient;
 import com.group03.qa.config.ConfigManager;
 import com.group03.qa.context.TestContext;
 import com.group03.qa.pages.common.AdminLoginPage;
+import com.group03.qa.pages.m2_plants.PlantFormPage;
 import com.group03.qa.pages.m2_plants.PlantListPage;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.options.RequestOptions;
@@ -28,6 +29,7 @@ public class PlantUiSteps {
     private final TestContext ctx;
     private AdminLoginPage loginPage;
     private PlantListPage plantListPage;
+    private PlantFormPage plantFormPage;
     private PlantApiClient plantApi;
 
     private String firstPlantName;
@@ -42,6 +44,9 @@ public class PlantUiSteps {
     private String qty0PlantName;
     private String qty4PlantName;
     private String qty5PlantName;
+
+    private String formMainCatName;
+    private String formSubCatName;
 
     public PlantUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -59,6 +64,13 @@ public class PlantUiSteps {
             plantListPage = new PlantListPage(ctx.page);
         }
         return plantListPage;
+    }
+
+    private PlantFormPage plantFormPage() {
+        if (plantFormPage == null) {
+            plantFormPage = new PlantFormPage(ctx.page);
+        }
+        return plantFormPage;
     }
 
     private PlantApiClient plantApi() {
@@ -201,6 +213,50 @@ public class PlantUiSteps {
     public void verifyLowBadgeHiddenForQty5() {
         assertFalse(plantListPage().hasLowBadge(qty5PlantName),
                 "BUG_M2_004: Expected NO Low badge for qty=5 plant: " + qty5PlantName);
+    }
+
+    @Then("the plant list should display {string} with an empty summary line")
+    public void verifyEmptySearchState(String expectedMessage) {
+        assertTrue(plantListPage().getTableBodyText().contains(expectedMessage),
+                "Expected '" + expectedMessage + "' in table body, got: " + plantListPage().getTableBodyText());
+        assertEquals("", plantListPage().getSummaryText(), "Expected empty summary line");
+    }
+
+    @Given("an isolated main category and sub-category exist for form verification")
+    public void seedCategoriesForForm() {
+        ensureAdminToken();
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        this.formMainCatName = "FM" + tag;
+        this.formSubCatName = "FS" + tag;
+        long mainId = createSeedCategory(formMainCatName, null);
+        createSeedCategory(formSubCatName, mainId);
+    }
+
+    @When("Admin opens the Add Plant page")
+    public void openAddPlantPage() {
+        plantFormPage().openAdd();
+    }
+
+    @Then("the Add Plant page should have tab title {string}, heading {string}, and Plants breadcrumb")
+    public void verifyAddPlantHeader(String expectedTitle, String expectedHeading) {
+        assertEquals(expectedTitle, plantFormPage().getTabTitle());
+        assertEquals(expectedHeading, plantFormPage().getHeading());
+        assertTrue(plantFormPage().hasPlantsBreadcrumbLink(), "Expected breadcrumb link to /admin/plants");
+    }
+
+    @Then("the Price and Quantity inputs should be plain text inputs")
+    public void verifyPlainTextInputs() {
+        assertEquals("text", plantFormPage().getInputType("plant-price"));
+        assertEquals("text", plantFormPage().getInputType("plant-quantity"));
+    }
+
+    @Then("the Add Plant category dropdown should start with {string}, include the sub-category, and exclude the main category")
+    public void verifyAddPlantCategoryDropdown(String placeholder) {
+        List<String> options = plantFormPage().getSelectableCategoryOptionLabels();
+        assertFalse(options.isEmpty(), "Expected category options");
+        assertEquals(placeholder, options.get(0));
+        assertTrue(options.contains(formSubCatName), "Expected sub-category '" + formSubCatName + "' in " + options);
+        assertFalse(options.contains(formMainCatName), "Main category '" + formMainCatName + "' must NOT be selectable in " + options);
     }
 
     private void ensureAdminToken() {

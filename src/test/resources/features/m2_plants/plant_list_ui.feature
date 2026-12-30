@@ -35,3 +35,9 @@ Feature: M2 Admin Plant List UI
     When Admin opens the Plant Management page
     Then the Low badge should be visible for the quantity 0 plant and quantity 4 plant
     And the Low badge should not be visible for the quantity 5 plant
+
+  @TC_UI_MD2_05
+  Scenario: Empty search query displays "No plants found" and empty summary line
+    When Admin opens the Plant Management page
+    And Admin searches for "zzzzz" in the plant search box
+    Then the plant list should display "No plants found" with an empty summary line
