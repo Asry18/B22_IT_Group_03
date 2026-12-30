@@ -48,3 +48,8 @@ Feature: M2 Admin Plant List UI
     When Admin opens the Plant Management page filtered to the UI pagination sub-category
     And Admin clicks page 2 in the pagination bar
     Then Page 2 should display 3 plants with summary "Showing 11–13 of 13 plants"
+
+  @TC_UI_MD2_18 @known-bug @BUG_M2_005
+  Scenario: Admin top bar displays exact application name "QA Training App · Admin" on Plant Management page
+    When Admin opens the Plant Management page
+    Then the Admin top bar brand text should be "QA Training App · Admin"

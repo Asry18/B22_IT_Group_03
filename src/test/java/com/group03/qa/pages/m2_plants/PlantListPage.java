@@ -150,4 +150,8 @@ public class PlantListPage {
     public int getRowCount() {
         return page.locator("#plants-body td.plant-name").count();
     }
+
+    public String getTopBarBrandText() {
+        return page.locator("header.admin-topbar .navbar-brand").innerText().trim();
+    }
 }

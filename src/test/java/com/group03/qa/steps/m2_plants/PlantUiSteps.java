@@ -504,6 +504,40 @@ public class PlantUiSteps {
         assertEquals(expectedSummary, actualSummary);
     }
 
+    @When("Admin attempts to save a new plant with name prefix {string} price {string} and quantity {string} in the form sub-category")
+    public void attemptSavePlantExpectingValidation(String namePrefix, String price, String quantity) {
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        String name = (namePrefix + " " + tag).trim();
+        this.uiCreatedPlantName = name.length() > 25 ? name.substring(0, 25).trim() : name;
+
+        plantFormPage().fillName(uiCreatedPlantName);
+        plantFormPage().selectCategory(formSubCatName);
+        plantFormPage().fillPrice(price);
+        plantFormPage().fillQuantity(quantity);
+        plantFormPage().clickSave();
+
+        // Wait briefly for either validation error or (buggy) redirect, and ensure cleanup if created
+        ctx.page.waitForTimeout(800);
+        ctx.addCleanup(() -> {
+            ensureAdminToken();
+            APIResponse searchResp = plantApi().searchPlantsByName(uiCreatedPlantName, ctx.adminToken);
+            if (searchResp.status() == 200) {
+                JsonNode content = PlantApiClient.parseJson(searchResp).path("data").path("content");
+                for (JsonNode item : content) {
+                    if (uiCreatedPlantName.equals(item.path("name").asText())) {
+                        plantApi().deletePlant(item.path("id").asLong(), ctx.adminToken);
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    @Then("the Admin top bar brand text should be {string}")
+    public void verifyTopBarBrandText(String expectedBrand) {
+        assertEquals(expectedBrand, plantListPage().getTopBarBrandText());
+    }
+
     private void registerCleanupByPlantName(String plantName) {
         ensureAdminToken();
         APIResponse searchResp = plantApi().searchPlantsByName(plantName, ctx.adminToken);

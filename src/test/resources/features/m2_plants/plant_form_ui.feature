@@ -72,3 +72,11 @@ Feature: M2 Admin Plant Add and Edit Form UI
     Then the Edit Plant page should display "Plant not found" with a "Back to Plants" button
     When Admin navigates directly to the Edit Plant page for "abc"
     Then the Edit Plant page should display "Plant not found" with a "Back to Plants" button
+
+  @TC_UI_MD2_17 @known-bug @BUG_M2_002
+  Scenario: Add Plant form rejects Price = 0 with validation error "Price must be greater than 0"
+    Given an isolated main category and sub-category exist for form verification
+    When Admin opens the Add Plant page
+    And Admin attempts to save a new plant with name prefix "AAA ZeroUI" price "0" and quantity "5" in the form sub-category
+    Then Admin should remain on the Add Plant page
+    And the Plant form error "plant-price-error" should be "Price must be greater than 0"
