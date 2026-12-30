@@ -71,6 +71,12 @@ public class PlantApiSteps {
         ctx.adminToken = authClient.loginAdmin(ConfigManager.adminUser(), ConfigManager.adminPass());
     }
 
+    @Given("I am authenticated as Client via API")
+    public void authenticateAsClient() {
+        AuthClient authClient = new AuthClient(ctx.api);
+        ctx.clientToken = authClient.loginClient(ConfigManager.clientUser(), ConfigManager.clientPass());
+    }
+
     @Given("a plant already exists with name prefix {string} price {double} and quantity {int}")
     public void seedExistingPlant(String namePrefix, double price, int quantity) {
         postNewPlantWithUniqueName(namePrefix, price, quantity);
@@ -227,6 +233,18 @@ public class PlantApiSteps {
     @When("I GET plants filtered by the first main category ID")
     public void getPlantsFilteredByMainCategory() {
         ctx.lastResponse = plantApi().listPlants("categoryId=" + filterMainCategoryId, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("I GET admin plants using the Client token")
+    public void getAdminPlantsAsClient() {
+        ctx.lastResponse = plantApi().listPlants("", ctx.clientToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("I GET plant by ID {long}")
+    public void getPlantById(long id) {
+        ctx.lastResponse = plantApi().getPlant(id, ctx.adminToken);
         ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
     }
 

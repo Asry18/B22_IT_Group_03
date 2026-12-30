@@ -81,3 +81,16 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 200
     And the API response should have success true and message "Plants retrieved successfully"
     And the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant
+
+  @TC_API_MD2_11
+  Scenario: Reject GET admin plants when called with a Client JWT token
+    Given I am authenticated as Client via API
+    When I GET admin plants using the Client token
+    Then the API response status should be 403
+    And the API response should have success false and message "You do not have permission to access this resource"
+
+  @TC_API_MD2_12
+  Scenario: Return 404 Not Found for GET plant with non-existent ID 99999
+    When I GET plant by ID 99999
+    Then the API response status should be 404
+    And the API response should have success false and message "Plant not found"
