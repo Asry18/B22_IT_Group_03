@@ -116,4 +116,11 @@ public class PlantFormPage {
         Locator err = page.locator("[data-testid='" + errorTestId + "']");
         return err.isVisible() ? err.innerText().trim() : "";
     }
+
+    public boolean isNotFoundDisplayedWithBackButton() {
+        return page.locator("[data-testid='plant-not-found']").isVisible()
+                && "Plant not found".equals(page.locator("[data-testid='plant-not-found']").innerText().trim())
+                && page.locator("[data-testid='back-to-plants']").isVisible()
+                && !page.locator("#form-card").isVisible();
+    }
 }

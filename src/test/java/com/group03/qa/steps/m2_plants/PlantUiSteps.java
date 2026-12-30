@@ -6,6 +6,7 @@ import com.group03.qa.api.PlantApiClient;
 import com.group03.qa.config.ConfigManager;
 import com.group03.qa.context.TestContext;
 import com.group03.qa.pages.common.AdminLoginPage;
+import com.group03.qa.pages.m2_plants.DeleteModal;
 import com.group03.qa.pages.m2_plants.PlantFormPage;
 import com.group03.qa.pages.m2_plants.PlantListPage;
 import com.microsoft.playwright.APIResponse;
@@ -31,6 +32,7 @@ public class PlantUiSteps {
     private AdminLoginPage loginPage;
     private PlantListPage plantListPage;
     private PlantFormPage plantFormPage;
+    private DeleteModal deleteModal;
     private PlantApiClient plantApi;
 
     private String firstPlantName;
@@ -75,6 +77,13 @@ public class PlantUiSteps {
             plantFormPage = new PlantFormPage(ctx.page);
         }
         return plantFormPage;
+    }
+
+    private DeleteModal deleteModal() {
+        if (deleteModal == null) {
+            deleteModal = new DeleteModal(ctx.page);
+        }
+        return deleteModal;
     }
 
     private PlantApiClient plantApi() {
@@ -383,6 +392,51 @@ public class PlantUiSteps {
         assertEquals(expectedQuantity, plantListPage().getQuantityForPlant(seededUiPlantName));
         assertTrue(plantListPage().hasLowBadge(seededUiPlantName),
                 "Expected Low badge for updated plant: " + seededUiPlantName);
+    }
+
+    @When("Admin navigates directly to the Edit Plant page for {string}")
+    public void navigateDirectlyToEdit(String idOrSlug) {
+        plantFormPage().openEdit(idOrSlug);
+    }
+
+    @Then("the Edit Plant page should display \"Plant not found\" with a \"Back to Plants\" button")
+    public void verifyEditPlantNotFound() {
+        assertTrue(plantFormPage().isNotFoundDisplayedWithBackButton(),
+                "Expected 'Plant not found' card with 'Back to Plants' button and hidden form");
+    }
+
+    @When("Admin clicks Delete on the seeded UI test plant")
+    public void clickDeleteSeededPlant() {
+        plantListPage().clickDeleteForPlant(seededUiPlantName);
+    }
+
+    @Then("the delete confirmation dialog should ask to confirm deleting the seeded UI test plant with Cancel and Delete buttons")
+    public void verifyDeleteConfirmationDialog() {
+        String expected = "Are you sure you want to delete the plant \"" + seededUiPlantName + "\"?";
+        assertEquals(expected, deleteModal().getMessage());
+        assertTrue(deleteModal().hasCancelAndDeleteButtons(), "Expected Cancel and Delete buttons in confirmation modal");
+    }
+
+    @When("Admin confirms deletion expecting status {int}")
+    public void confirmDeleteExpectingStatus(int expectedStatus) {
+        deleteModal().confirmDeleteAndWaitForStatus(expectedStatus);
+        if (expectedStatus == 200) {
+            // Wait for the deleted row to disappear after table reloads
+            ctx.page.waitForCondition(() -> !plantListPage().isPlantVisible(seededUiPlantName));
+        }
+    }
+
+    @Then("the Plant Management page should display alert {string}")
+    public void verifyPageAlert(String expectedAlert) {
+        String alertText = plantListPage().getPageAlertText();
+        assertTrue(alertText.contains(expectedAlert),
+                "Expected alert containing '" + expectedAlert + "', got: " + alertText);
+    }
+
+    @Then("the seeded UI test plant should no longer be visible in the plant list")
+    public void verifySeededPlantRemoved() {
+        assertFalse(plantListPage().isPlantVisible(seededUiPlantName),
+                "Expected deleted plant to be removed: " + seededUiPlantName);
     }
 
     private void registerCleanupByPlantName(String plantName) {

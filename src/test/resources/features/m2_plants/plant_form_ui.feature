@@ -65,3 +65,10 @@ Feature: M2 Admin Plant Add and Edit Form UI
     When Admin updates the quantity to "3" and saves the Plant form
     Then Admin should be redirected to the Plant Management page with alert "Plant updated successfully"
     And the seeded UI test plant should show quantity "3" with the Low badge
+
+  @TC_UI_MD2_13
+  Scenario: Navigating to Edit Plant with unknown or non-numeric ID shows Plant not found
+    When Admin navigates directly to the Edit Plant page for "99999"
+    Then the Edit Plant page should display "Plant not found" with a "Back to Plants" button
+    When Admin navigates directly to the Edit Plant page for "abc"
+    Then the Edit Plant page should display "Plant not found" with a "Back to Plants" button

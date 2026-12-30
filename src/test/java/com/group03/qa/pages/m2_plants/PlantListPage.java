@@ -125,4 +125,8 @@ public class PlantListPage {
         rowForPlant(plantName).first().locator(".btn-edit").click();
         page.waitForURL("**/admin/plants/edit/**");
     }
+
+    public void clickDeleteForPlant(String plantName) {
+        rowForPlant(plantName).first().locator(".btn-delete").click();
+    }
 }
