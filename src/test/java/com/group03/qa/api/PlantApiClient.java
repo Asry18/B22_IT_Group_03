@@ -73,6 +73,21 @@ public class PlantApiClient {
         return api.post("/api/admin/categories", authOptions(token).setData(body));
     }
 
+    public APIResponse deleteCategory(long id, String token) {
+        return api.delete("/api/admin/categories/" + id, authOptions(token));
+    }
+
+    public APIResponse createSale(long plantId, int quantity, String token) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("plantId", plantId);
+        body.put("quantity", quantity);
+        return api.post("/api/admin/sales", authOptions(token).setData(body));
+    }
+
+    public APIResponse deleteSale(long saleId, String token) {
+        return api.delete("/api/admin/sales/" + saleId, authOptions(token));
+    }
+
     /**
      * Returns the ID of an existing sub-category, or creates a fallback main + sub-category
      * if the database has no sub-categories yet.
@@ -107,6 +122,31 @@ public class PlantApiClient {
             );
         }
         return parseJson(subResp).path("data").path("id").asLong();
+    }
+
+    /**
+     * Returns the ID of an existing main category, or creates a fallback main category if none exist.
+     */
+    public long getFirstMainCategoryId(String token) {
+        APIResponse response = listMainCategories(token);
+        if (response.status() != 200) {
+            throw new IllegalStateException(
+                    "Failed to list main categories (HTTP " + response.status() + "): " + response.text()
+            );
+        }
+
+        JsonNode data = parseJson(response).path("data");
+        if (data.isArray() && !data.isEmpty()) {
+            return data.get(0).path("id").asLong();
+        }
+
+        APIResponse mainResp = createCategory("Indoor", null, token);
+        if (mainResp.status() != 201) {
+            throw new IllegalStateException(
+                    "Failed to create fallback main category (HTTP " + mainResp.status() + "): " + mainResp.text()
+            );
+        }
+        return parseJson(mainResp).path("data").path("id").asLong();
     }
 
     public static JsonNode parseJson(APIResponse response) {
