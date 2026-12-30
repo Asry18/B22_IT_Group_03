@@ -34,3 +34,17 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 400
     And the API response should have success false and message "Validation failed"
     And the API response field error for "price" should be "Price must be greater than 0"
+
+  @TC_API_MD2_05
+  Scenario: Reject POST plant with non-numeric string price "abc"
+    When I POST a new plant with name prefix "QA Text" raw price "abc" and quantity 1 in a valid sub-category
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "price" should be "Price must be a number"
+
+  @TC_API_MD2_06
+  Scenario: Reject POST plant with negative quantity -1
+    When I POST a new plant with name prefix "QA Neg" price 5 and quantity -1 in a valid sub-category
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "quantity" should be "Quantity cannot be negative"

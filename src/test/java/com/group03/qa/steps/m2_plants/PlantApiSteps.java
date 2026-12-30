@@ -73,6 +73,34 @@ public class PlantApiSteps {
         }
     }
 
+    @When("I POST a new plant with name prefix {string} raw price {string} and quantity {int} in a valid sub-category")
+    public void postNewPlantWithRawPrice(String namePrefix, String rawPrice, int quantity) {
+        long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
+        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 100000);
+        String plantName = (namePrefix + " " + uniqueSuffix).trim();
+        if (plantName.length() > 25) {
+            plantName = plantName.substring(0, 25).trim();
+        }
+        this.lastCreatedPlantName = plantName;
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", plantName);
+        payload.put("categoryId", subCategoryId);
+        payload.put("price", rawPrice);
+        payload.put("quantity", quantity);
+
+        ctx.lastResponse = plantApi().createPlant(payload, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+
+        if (ctx.lastResponse.status() == 201) {
+            long createdId = ctx.lastResponseJson.path("data").path("id").asLong(-1);
+            if (createdId > 0) {
+                final long idToDelete = createdId;
+                ctx.addCleanup(() -> plantApi().deletePlant(idToDelete, ctx.adminToken));
+            }
+        }
+    }
+
     @Then("the API response status should be {int}")
     public void verifyStatus(int expectedStatus) {
         assertEquals(
