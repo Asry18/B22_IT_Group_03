@@ -26,3 +26,22 @@ Feature: M2 Admin Plant Add and Edit Form UI
     And Admin clicks Save on the Plant form without filling any fields
     Then Admin should remain on the Add Plant page
     And the Plant form should show required-field errors for name, category, price, and quantity
+
+  @TC_UI_MD2_09
+  Scenario: Add Plant rejects a 26-character plant name without truncating input
+    Given an isolated main category and sub-category exist for form verification
+    When Admin opens the Add Plant page
+    And Admin fills the Add Plant form with exact name "ABCDEFGHIJKLMNOPQRSTUVWXYZ" price "5" and quantity "1" in the form sub-category
+    And Admin clicks Save on the Plant form
+    Then the Plant Name field value should have length 26
+    And Admin should remain on the Add Plant page
+    And the Plant form error "plant-name-error" should be "Plant name must be between 3 and 25 characters"
+
+  @TC_UI_MD2_10
+  Scenario: Add Plant rejects a price above maximum 10000.01
+    Given an isolated main category and sub-category exist for form verification
+    When Admin opens the Add Plant page
+    And Admin fills the Add Plant form with exact name "Rich Palm" price "10000.01" and quantity "1" in the form sub-category
+    And Admin clicks Save on the Plant form
+    Then Admin should remain on the Add Plant page
+    And the Plant form error "plant-price-error" should be "Price cannot exceed 10000.00"

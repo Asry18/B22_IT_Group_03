@@ -315,6 +315,29 @@ public class PlantUiSteps {
         assertEquals("Quantity is required", plantFormPage().getFieldError("plant-quantity-error"));
     }
 
+    @When("Admin fills the Add Plant form with exact name {string} price {string} and quantity {string} in the form sub-category")
+    public void fillAddPlantFormExact(String name, String price, String quantity) {
+        plantFormPage().fillName(name);
+        plantFormPage().selectCategory(formSubCatName);
+        plantFormPage().fillPrice(price);
+        plantFormPage().fillQuantity(quantity);
+    }
+
+    @When("Admin clicks Save on the Plant form")
+    public void clickSaveOnPlantForm() {
+        plantFormPage().clickSave();
+    }
+
+    @Then("the Plant Name field value should have length {int}")
+    public void verifyNameInputLength(int expectedLength) {
+        assertEquals(expectedLength, plantFormPage().getNameInputValue().length());
+    }
+
+    @Then("the Plant form error {string} should be {string}")
+    public void verifySpecificFormFieldError(String errorTestId, String expectedMessage) {
+        assertEquals(expectedMessage, plantFormPage().getFieldError(errorTestId));
+    }
+
     private void registerCleanupByPlantName(String plantName) {
         ensureAdminToken();
         APIResponse searchResp = plantApi().searchPlantsByName(plantName, ctx.adminToken);

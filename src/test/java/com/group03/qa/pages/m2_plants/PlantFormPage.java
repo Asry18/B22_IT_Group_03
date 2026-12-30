@@ -66,6 +66,10 @@ public class PlantFormPage {
         page.locator("[data-testid='plant-name']").fill(name);
     }
 
+    public String getNameInputValue() {
+        return page.locator("[data-testid='plant-name']").inputValue();
+    }
+
     public void selectCategory(String subCategoryLabel) {
         page.waitForCondition(() ->
                 page.locator("[data-testid='plant-category'] option")
