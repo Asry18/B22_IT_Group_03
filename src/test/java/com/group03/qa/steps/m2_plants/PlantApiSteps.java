@@ -29,6 +29,8 @@ public class PlantApiSteps {
     private final TestContext ctx;
     private PlantApiClient plantApi;
     private String lastCreatedPlantName;
+    private long lastCreatedPlantId;
+    private long lastCreatedCategoryId;
     private long filterMainCategoryId;
     private String filterPlantA;
     private String filterPlantB;
@@ -59,6 +61,8 @@ public class PlantApiSteps {
         if (ctx.lastResponse.status() == 201) {
             long createdId = ctx.lastResponseJson.path("data").path("id").asLong(-1);
             if (createdId > 0) {
+                this.lastCreatedPlantId = createdId;
+                this.lastCreatedCategoryId = ctx.lastResponseJson.path("data").path("categoryId").asLong(-1);
                 final long idToDelete = createdId;
                 ctx.addCleanup(() -> plantApi().deletePlant(idToDelete, ctx.adminToken));
             }
@@ -246,6 +250,44 @@ public class PlantApiSteps {
     public void getPlantById(long id) {
         ctx.lastResponse = plantApi().getPlant(id, ctx.adminToken);
         ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("I PUT an update to the created plant with price {double} and quantity {int}")
+    public void putUpdateCreatedPlant(double price, int quantity) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", lastCreatedPlantName);
+        payload.put("categoryId", lastCreatedCategoryId);
+        payload.put("price", price);
+        payload.put("quantity", quantity);
+
+        ctx.lastResponse = plantApi().updatePlant(lastCreatedPlantId, payload, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("I DELETE the created plant")
+    public void deleteCreatedPlant() {
+        ctx.lastResponse = plantApi().deletePlant(lastCreatedPlantId, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @Then("getting the created plant by ID should return price {bigdecimal} quantity {int} and lowStock {word}")
+    public void verifyGetCreatedPlantFields(BigDecimal expectedPrice, int expectedQuantity, String expectedLowStock) {
+        APIResponse getResp = plantApi().getPlant(lastCreatedPlantId, ctx.adminToken);
+        assertEquals(200, getResp.status(), "Follow-up GET failed: " + getResp.text());
+
+        JsonNode data = PlantApiClient.parseJson(getResp).path("data");
+        assertEquals(lastCreatedPlantName, data.path("name").asText());
+        assertEquals(0, expectedPrice.compareTo(data.path("price").decimalValue()),
+                "Expected price " + expectedPrice + " but got " + data.path("price"));
+        assertEquals(expectedQuantity, data.path("quantity").asInt());
+        assertEquals(Boolean.parseBoolean(expectedLowStock), data.path("lowStock").asBoolean());
+    }
+
+    @Then("getting the created plant by ID should return {int} with message {string}")
+    public void verifyGetCreatedPlantStatusAndMessage(int expectedStatus, String expectedMessage) {
+        APIResponse getResp = plantApi().getPlant(lastCreatedPlantId, ctx.adminToken);
+        assertEquals(expectedStatus, getResp.status(), "Unexpected follow-up GET status: " + getResp.text());
+        assertEquals(expectedMessage, PlantApiClient.parseJson(getResp).path("message").asText());
     }
 
     @Then("the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant")

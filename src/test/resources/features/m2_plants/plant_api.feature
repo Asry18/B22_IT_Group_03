@@ -94,3 +94,20 @@ Feature: M2 Admin Plant Management API
     When I GET plant by ID 99999
     Then the API response status should be 404
     And the API response should have success false and message "Plant not found"
+
+  @TC_API_MD2_13
+  Scenario: Update existing plant via PUT to price 15.75 and quantity 3 with lowStock true
+    Given a plant already exists with name prefix "QA Edit" price 12.5 and quantity 10
+    When I PUT an update to the created plant with price 15.75 and quantity 3
+    Then the API response status should be 200
+    And the API response should have success true and message "Plant updated successfully"
+    And the created plant should have price 15.75 quantity 3 and lowStock true
+    And getting the created plant by ID should return price 15.75 quantity 3 and lowStock true
+
+  @TC_API_MD2_14
+  Scenario: Delete an unused plant via DELETE and verify 404 on follow-up GET
+    Given a plant already exists with name prefix "QA Temp" price 9.5 and quantity 5
+    When I DELETE the created plant
+    Then the API response status should be 200
+    And the API response should have success true and message "Plant deleted successfully"
+    And getting the created plant by ID should return 404 with message "Plant not found"
