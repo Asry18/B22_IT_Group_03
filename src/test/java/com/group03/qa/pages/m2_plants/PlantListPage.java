@@ -120,4 +120,9 @@ public class PlantListPage {
     public String getQuantityForPlant(String plantName) {
         return rowForPlant(plantName).first().locator(".quantity-value").innerText().trim();
     }
+
+    public void clickEditForPlant(String plantName) {
+        rowForPlant(plantName).first().locator(".btn-edit").click();
+        page.waitForURL("**/admin/plants/edit/**");
+    }
 }

@@ -48,7 +48,9 @@ public class PlantUiSteps {
 
     private String formMainCatName;
     private String formSubCatName;
+    private long formSubCatId;
     private String uiCreatedPlantName;
+    private String seededUiPlantName;
 
     public PlantUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -231,7 +233,7 @@ public class PlantUiSteps {
         this.formMainCatName = "FM" + tag;
         this.formSubCatName = "FS" + tag;
         long mainId = createSeedCategory(formMainCatName, null);
-        createSeedCategory(formSubCatName, mainId);
+        this.formSubCatId = createSeedCategory(formSubCatName, mainId);
     }
 
     @When("Admin opens the Add Plant page")
@@ -336,6 +338,51 @@ public class PlantUiSteps {
     @Then("the Plant form error {string} should be {string}")
     public void verifySpecificFormFieldError(String errorTestId, String expectedMessage) {
         assertEquals(expectedMessage, plantFormPage().getFieldError(errorTestId));
+    }
+
+    @Given("a UI test plant exists under the form sub-category with prefix {string} price {double} and quantity {int}")
+    public void seedPlantUnderFormSubCategory(String prefix, double price, int quantity) {
+        ensureAdminToken();
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        this.seededUiPlantName = createSeedPlant(prefix + " " + tag, formSubCatId, price, quantity);
+    }
+
+    @When("Admin submits the duplicate UI test plant name in uppercase with price {string} and quantity {string}")
+    public void submitDuplicatePlantViaForm(String price, String quantity) {
+        plantFormPage().fillName(seededUiPlantName.toUpperCase());
+        plantFormPage().selectCategory(formSubCatName);
+        plantFormPage().fillPrice(price);
+        plantFormPage().fillQuantity(quantity);
+        plantFormPage().clickSaveAndWaitForApiStatus(409);
+    }
+
+    @When("Admin clicks Edit on the seeded UI test plant")
+    public void clickEditSeededUiPlant() {
+        plantListPage().clickEditForPlant(seededUiPlantName);
+        plantFormPage().waitForFormVisible();
+    }
+
+    @Then("the Edit Plant page should have tab title {string}, heading {string}, and pre-filled price {string}")
+    public void verifyEditPlantHeaderAndPrefilledPrice(String expectedTitle, String expectedHeading, String expectedPrice) {
+        assertEquals(expectedTitle, plantFormPage().getTabTitle());
+        assertEquals(expectedHeading, plantFormPage().getHeading());
+        assertEquals(expectedPrice, plantFormPage().getPriceInputValue());
+    }
+
+    @When("Admin updates the quantity to {string} and saves the Plant form")
+    public void updateQuantityAndSave(String newQuantity) {
+        plantFormPage().fillQuantity(newQuantity);
+        plantFormPage().clickSaveAndWaitForRedirectToList();
+        plantListPage().waitForTableLoaded();
+    }
+
+    @Then("the seeded UI test plant should show quantity {string} with the Low badge")
+    public void verifySeededPlantUpdatedWithLowBadge(String expectedQuantity) {
+        assertTrue(plantListPage().isPlantVisible(seededUiPlantName),
+                "Expected plant visible: " + seededUiPlantName);
+        assertEquals(expectedQuantity, plantListPage().getQuantityForPlant(seededUiPlantName));
+        assertTrue(plantListPage().hasLowBadge(seededUiPlantName),
+                "Expected Low badge for updated plant: " + seededUiPlantName);
     }
 
     private void registerCleanupByPlantName(String plantName) {

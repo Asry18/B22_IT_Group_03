@@ -45,3 +45,23 @@ Feature: M2 Admin Plant Add and Edit Form UI
     And Admin clicks Save on the Plant form
     Then Admin should remain on the Add Plant page
     And the Plant form error "plant-price-error" should be "Price cannot exceed 10000.00"
+
+  @TC_UI_MD2_11
+  Scenario: Add Plant rejects a case-insensitive duplicate plant name with 409 field error
+    Given an isolated main category and sub-category exist for form verification
+    And a UI test plant exists under the form sub-category with prefix "AAA DupUI" price 12.5 and quantity 5
+    When Admin opens the Add Plant page
+    And Admin submits the duplicate UI test plant name in uppercase with price "10.00" and quantity "5"
+    Then Admin should remain on the Add Plant page
+    And the Plant form error "plant-name-error" should be "Plant name already exists"
+
+  @TC_UI_MD2_12
+  Scenario: Edit Plant updates quantity from 8 to 3 and displays Low badge on Plant List
+    Given an isolated main category and sub-category exist for form verification
+    And a UI test plant exists under the form sub-category with prefix "AAA EditUI" price 12.5 and quantity 8
+    When Admin opens the Plant Management page
+    And Admin clicks Edit on the seeded UI test plant
+    Then the Edit Plant page should have tab title "Edit Plant | QA Training App Admin", heading "Edit Plant", and pre-filled price "12.50"
+    When Admin updates the quantity to "3" and saves the Plant form
+    Then Admin should be redirected to the Plant Management page with alert "Plant updated successfully"
+    And the seeded UI test plant should show quantity "3" with the Low badge

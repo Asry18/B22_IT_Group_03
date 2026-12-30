@@ -70,6 +70,17 @@ public class PlantFormPage {
         return page.locator("[data-testid='plant-name']").inputValue();
     }
 
+    public String getPriceInputValue() {
+        return page.locator("[data-testid='plant-price']").inputValue();
+    }
+
+    public void clickSaveAndWaitForApiStatus(int expectedStatus) {
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/admin/plants") && resp.status() == expectedStatus,
+                () -> page.locator("[data-testid='plant-save']").click()
+        );
+    }
+
     public void selectCategory(String subCategoryLabel) {
         page.waitForCondition(() ->
                 page.locator("[data-testid='plant-category'] option")
