@@ -119,4 +119,25 @@ public class PlantApiSteps {
                 "Expected persisted price " + expectedPrice + " but got " + matched.path("price"));
         assertEquals(expectedQuantity, matched.path("quantity").asInt());
     }
+
+    @Then("the API response field error for {string} should be {string}")
+    public void verifyFieldError(String fieldName, String expectedError) {
+        JsonNode errors = ctx.lastResponseJson.path("errors");
+        assertEquals(
+                expectedError,
+                errors.path(fieldName).asText(),
+                "Unexpected field error for '" + fieldName + "'. Full body: " + ctx.lastResponse.text()
+        );
+    }
+
+    @Then("searching plants by the created name should return no results")
+    public void verifyPlantNotPersistedInSearch() {
+        APIResponse searchResp = plantApi().searchPlantsByName(lastCreatedPlantName, ctx.adminToken);
+        assertEquals(200, searchResp.status(), "Search failed: " + searchResp.text());
+
+        JsonNode content = PlantApiClient.parseJson(searchResp).path("data").path("content");
+        assertTrue(content.isArray(), "Expected data.content array");
+        assertEquals(0, content.size(),
+                "Expected no plant matching '" + lastCreatedPlantName + "', but found: " + content);
+    }
 }

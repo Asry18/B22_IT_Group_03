@@ -19,3 +19,18 @@ Feature: M2 Admin Plant Management API
     And the API response should have success true and message "Plant created successfully"
     And the created plant should have price 10000.00 quantity 0 and lowStock true
     And searching plants by the created name should return it with price 10000.00 and quantity 0
+
+  @TC_API_MD2_03
+  Scenario: Reject POST plant with price above maximum boundary 10000.01
+    When I POST a new plant with name prefix "QA Rich" price 10000.01 and quantity 1 in a valid sub-category
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "price" should be "Price cannot exceed 10000.00"
+    And searching plants by the created name should return no results
+
+  @TC_API_MD2_04 @known-bug @BUG_M2_001
+  Scenario: Reject POST plant with zero price 0
+    When I POST a new plant with name prefix "QA Free" price 0 and quantity 1 in a valid sub-category
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "price" should be "Price must be greater than 0"
