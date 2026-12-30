@@ -32,16 +32,26 @@ src/test/
 mvn test-compile
 
 # Run a module's passing regression suite (example: M2)
-mvn test -Dcucumber.filter.tags="@m2 and not @known-bug"
+mvn test "-Dcucumber.filter.tags=@m2 and not @known-bug"
+
+# Run the M5 Client Registration tests
+mvn test "-Dcucumber.filter.tags=@m5"
+
+# Run only M5 API or UI tests
+mvn test "-Dcucumber.filter.tags=@m5 and @api"
+mvn test "-Dcucumber.filter.tags=@m5 and @ui"
+mvn test '-Dcucumber.filter.tags=@m5 and @ui' -Dheadless=false
 
 # Run API-only tests
-mvn test -Dcucumber.filter.tags="@m2 and @api"
+mvn test "-Dcucumber.filter.tags=@m2 and @api"
 
 # Run UI tests with visible Google Chrome window
-mvn test -Dcucumber.filter.tags="@m2 and @ui" -Dheadless=false
+mvn test "-Dcucumber.filter.tags=@m2 and @ui" -Dheadless=false
 ```
 
 Reports are generated in `target/cucumber-reports/cucumber.html` and `target/cucumber-reports/cucumber.json`.
+
+M5 registration success tests create uniquely named Client accounts that remain in the app database; run them against a test database.
 
 ## Git Workflow
 - Branch off `dev` using `feature/<module>-api` or `feature/<module>-ui`.
