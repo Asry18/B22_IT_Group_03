@@ -1,5 +1,6 @@
 package com.group03.qa.steps.m2_plants;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.group03.qa.api.AuthClient;
 import com.group03.qa.api.PlantApiClient;
 import com.group03.qa.config.ConfigManager;
@@ -47,6 +48,7 @@ public class PlantUiSteps {
 
     private String formMainCatName;
     private String formSubCatName;
+    private String uiCreatedPlantName;
 
     public PlantUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -257,6 +259,75 @@ public class PlantUiSteps {
         assertEquals(placeholder, options.get(0));
         assertTrue(options.contains(formSubCatName), "Expected sub-category '" + formSubCatName + "' in " + options);
         assertFalse(options.contains(formMainCatName), "Main category '" + formMainCatName + "' must NOT be selectable in " + options);
+    }
+
+    @When("Admin submits a new plant with name prefix {string} price {string} and quantity {string} in the form sub-category")
+    public void submitNewPlantViaForm(String namePrefix, String price, String quantity) {
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        String name = (namePrefix + " " + tag).trim();
+        this.uiCreatedPlantName = name.length() > 25 ? name.substring(0, 25).trim() : name;
+
+        plantFormPage().fillName(uiCreatedPlantName);
+        plantFormPage().selectCategory(formSubCatName);
+        plantFormPage().fillPrice(price);
+        plantFormPage().fillQuantity(quantity);
+        plantFormPage().clickSaveAndWaitForRedirectToList();
+        plantListPage().waitForTableLoaded();
+
+        // Register automatic @After cleanup for the UI-created plant
+        registerCleanupByPlantName(uiCreatedPlantName);
+    }
+
+    @Then("Admin should be redirected to the Plant Management page with alert {string}")
+    public void verifyRedirectWithAlert(String expectedAlert) {
+        String url = plantListPage().currentUrl();
+        assertTrue(url.endsWith("/admin/plants") || url.contains("/admin/plants?"),
+                "Expected redirect to /admin/plants, got: " + url);
+        String alertText = plantListPage().getPageAlertText();
+        assertTrue(alertText.contains(expectedAlert),
+                "Expected alert containing '" + expectedAlert + "', got: " + alertText);
+    }
+
+    @Then("the UI-created plant should appear in the list with price {string} and quantity {string}")
+    public void verifyUiCreatedPlantInList(String expectedPrice, String expectedQuantity) {
+        assertTrue(plantListPage().isPlantVisible(uiCreatedPlantName),
+                "Expected UI-created plant visible: " + uiCreatedPlantName);
+        assertEquals(expectedPrice, plantListPage().getPriceForPlant(uiCreatedPlantName));
+        assertEquals(expectedQuantity, plantListPage().getQuantityForPlant(uiCreatedPlantName));
+    }
+
+    @When("Admin clicks Save on the Plant form without filling any fields")
+    public void clickSaveEmptyForm() {
+        plantFormPage().clickSave();
+    }
+
+    @Then("Admin should remain on the Add Plant page")
+    public void verifyStillOnAddPlantPage() {
+        assertTrue(plantFormPage().currentUrl().contains("/admin/plants/add"),
+                "Expected to remain on /admin/plants/add, got: " + plantFormPage().currentUrl());
+    }
+
+    @Then("the Plant form should show required-field errors for name, category, price, and quantity")
+    public void verifyAllRequiredFieldErrors() {
+        assertEquals("Plant name is required", plantFormPage().getFieldError("plant-name-error"));
+        assertEquals("Category is required", plantFormPage().getFieldError("plant-category-error"));
+        assertEquals("Price is required", plantFormPage().getFieldError("plant-price-error"));
+        assertEquals("Quantity is required", plantFormPage().getFieldError("plant-quantity-error"));
+    }
+
+    private void registerCleanupByPlantName(String plantName) {
+        ensureAdminToken();
+        APIResponse searchResp = plantApi().searchPlantsByName(plantName, ctx.adminToken);
+        if (searchResp.status() == 200) {
+            JsonNode content = PlantApiClient.parseJson(searchResp).path("data").path("content");
+            for (JsonNode item : content) {
+                if (plantName.equals(item.path("name").asText())) {
+                    long id = item.path("id").asLong();
+                    ctx.addCleanup(() -> plantApi().deletePlant(id, ctx.adminToken));
+                    break;
+                }
+            }
+        }
     }
 
     private void ensureAdminToken() {

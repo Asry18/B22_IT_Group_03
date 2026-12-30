@@ -11,3 +11,18 @@ Feature: M2 Admin Plant Add and Edit Form UI
     Then the Add Plant page should have tab title "Add Plant | QA Training App Admin", heading "Add Plant", and Plants breadcrumb
     And the Price and Quantity inputs should be plain text inputs
     And the Add Plant category dropdown should start with "Select a category", include the sub-category, and exclude the main category
+
+  @smoke @TC_UI_MD2_07
+  Scenario: Admin adds a valid plant with 1-decimal price via UI and sees 12.50 in the list
+    Given an isolated main category and sub-category exist for form verification
+    When Admin opens the Add Plant page
+    And Admin submits a new plant with name prefix "AAA Fern" price "12.5" and quantity "8" in the form sub-category
+    Then Admin should be redirected to the Plant Management page with alert "Plant created successfully"
+    And the UI-created plant should appear in the list with price "12.50" and quantity "8"
+
+  @TC_UI_MD2_08
+  Scenario: Submitting an empty Add Plant form shows required-field errors without saving
+    When Admin opens the Add Plant page
+    And Admin clicks Save on the Plant form without filling any fields
+    Then Admin should remain on the Add Plant page
+    And the Plant form should show required-field errors for name, category, price, and quantity

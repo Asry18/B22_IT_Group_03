@@ -88,6 +88,15 @@ public class PlantFormPage {
         page.locator("[data-testid='plant-save']").click();
     }
 
+    public void clickSaveAndWaitForRedirectToList() {
+        page.locator("[data-testid='plant-save']").click();
+        page.waitForURL(url -> url.endsWith("/admin/plants") || url.contains("/admin/plants?"));
+    }
+
+    public String currentUrl() {
+        return page.url();
+    }
+
     public String getFieldError(String errorTestId) {
         Locator err = page.locator("[data-testid='" + errorTestId + "']");
         return err.isVisible() ? err.innerText().trim() : "";

@@ -110,4 +110,14 @@ public class PlantListPage {
     public String getSummaryText() {
         return page.locator("[data-testid='list-summary']").innerText().trim();
     }
+
+    public String getPageAlertText() {
+        Locator alert = page.locator("[data-testid='page-alert']");
+        alert.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        return alert.innerText().trim();
+    }
+
+    public String getQuantityForPlant(String plantName) {
+        return rowForPlant(plantName).first().locator(".quantity-value").innerText().trim();
+    }
 }
