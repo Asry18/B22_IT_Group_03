@@ -36,11 +36,11 @@ Feature: M2 Admin Plant Management API
     And the API response field error for "price" should be "Price must be greater than 0"
 
   @TC_API_MD2_05
-  Scenario: Reject POST plant with non-numeric string price "abc"
-    When I POST a new plant with name prefix "QA Text" raw price "abc" and quantity 1 in a valid sub-category
+  Scenario: Reject POST plant with 3 decimal places in price 12.555
+    When I POST a new plant with name prefix "QA ThreeDec" price 12.555 and quantity 1 in a valid sub-category
     Then the API response status should be 400
     And the API response should have success false and message "Validation failed"
-    And the API response field error for "price" should be "Price must be a number"
+    And the API response field error for "price" should be "Price can have at most 2 decimal places"
 
   @TC_API_MD2_06
   Scenario: Reject POST plant with negative quantity -1
@@ -111,3 +111,12 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 200
     And the API response should have success true and message "Plant deleted successfully"
     And getting the created plant by ID should return 404 with message "Plant not found"
+
+  @TC_API_MD2_15
+  Scenario: Refuse DELETE plant when sales records exist and keep the plant intact
+    Given a plant already exists with name prefix "QA Sold" price 12.5 and quantity 10
+    And a sale of quantity 1 exists for the created plant
+    When I DELETE the created plant
+    Then the API response status should be 409
+    And the API response should have success false and message "Plant cannot be deleted because it has sales records."
+    And getting the created plant by ID should still return 200 with the created plant name

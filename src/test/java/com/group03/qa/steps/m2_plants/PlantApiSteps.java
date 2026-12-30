@@ -290,6 +290,22 @@ public class PlantApiSteps {
         assertEquals(expectedMessage, PlantApiClient.parseJson(getResp).path("message").asText());
     }
 
+    @Given("a sale of quantity {int} exists for the created plant")
+    public void createSaleForCreatedPlant(int quantity) {
+        APIResponse saleResp = plantApi().createSale(lastCreatedPlantId, quantity, ctx.adminToken);
+        assertEquals(201, saleResp.status(), "Failed to create sale for plant: " + saleResp.text());
+        long saleId = PlantApiClient.parseJson(saleResp).path("data").path("id").asLong();
+        // LIFO cleanup deletes this sale BEFORE deleting the plant!
+        ctx.addCleanup(() -> plantApi().deleteSale(saleId, ctx.adminToken));
+    }
+
+    @Then("getting the created plant by ID should still return {int} with the created plant name")
+    public void verifyGetCreatedPlantStillExists(int expectedStatus) {
+        APIResponse getResp = plantApi().getPlant(lastCreatedPlantId, ctx.adminToken);
+        assertEquals(expectedStatus, getResp.status(), "Expected plant to still exist: " + getResp.text());
+        assertEquals(lastCreatedPlantName, PlantApiClient.parseJson(getResp).path("data").path("name").asText());
+    }
+
     @Then("the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant")
     public void verifyFilteredPlantList() {
         JsonNode data = ctx.lastResponseJson.path("data");
