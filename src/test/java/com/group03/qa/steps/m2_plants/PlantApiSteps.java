@@ -11,10 +11,13 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,6 +29,10 @@ public class PlantApiSteps {
     private final TestContext ctx;
     private PlantApiClient plantApi;
     private String lastCreatedPlantName;
+    private long filterMainCategoryId;
+    private String filterPlantA;
+    private String filterPlantB;
+    private String otherCategoryPlant;
 
     public PlantApiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -191,5 +198,81 @@ public class PlantApiSteps {
         assertTrue(content.isArray(), "Expected data.content array");
         assertEquals(0, content.size(),
                 "Expected no plant matching '" + lastCreatedPlantName + "', but found: " + content);
+    }
+
+    @When("I POST a new plant with an empty JSON body")
+    public void postEmptyPlantBody() {
+        submitCreatePlant(new HashMap<>());
+    }
+
+    @Given("plants exist across two sub-categories of a main category and one plant under another main category")
+    public void seedCategoryFilterPlants() {
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+
+        // Main category 1 + two sub-categories (names <= 10 chars per CategoryRequest constraint)
+        long main1Id = createCategoryWithCleanup("M1" + tag, null);
+        long sub1AId = createCategoryWithCleanup("S1A" + tag, main1Id);
+        long sub1BId = createCategoryWithCleanup("S1B" + tag, main1Id);
+
+        // Main category 2 + one sub-category
+        long main2Id = createCategoryWithCleanup("M2" + tag, null);
+        long sub2AId = createCategoryWithCleanup("S2A" + tag, main2Id);
+
+        this.filterMainCategoryId = main1Id;
+        this.filterPlantA = createPlantWithCleanup("AAA Fern " + tag, sub1AId, 12.5, 10);
+        this.filterPlantB = createPlantWithCleanup("AAB Cactus " + tag, sub1BId, 8.0, 6);
+        this.otherCategoryPlant = createPlantWithCleanup("AAA Rose " + tag, sub2AId, 15.0, 5);
+    }
+
+    @When("I GET plants filtered by the first main category ID")
+    public void getPlantsFilteredByMainCategory() {
+        ctx.lastResponse = plantApi().listPlants("categoryId=" + filterMainCategoryId, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @Then("the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant")
+    public void verifyFilteredPlantList() {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertEquals(1, data.path("page").asInt());
+        assertEquals(10, data.path("size").asInt());
+
+        JsonNode content = data.path("content");
+        assertTrue(content.isArray(), "Expected data.content array");
+
+        List<String> names = new ArrayList<>();
+        for (JsonNode item : content) {
+            names.add(item.path("name").asText());
+        }
+
+        int idxA = names.indexOf(filterPlantA);
+        int idxB = names.indexOf(filterPlantB);
+        assertTrue(idxA >= 0, "Expected '" + filterPlantA + "' in filtered list: " + names);
+        assertTrue(idxB >= 0, "Expected '" + filterPlantB + "' in filtered list: " + names);
+        assertTrue(idxA < idxB, "Expected ascending order (" + filterPlantA + " before " + filterPlantB + "): " + names);
+        assertFalse(names.contains(otherCategoryPlant),
+                "Did not expect '" + otherCategoryPlant + "' from another main category: " + names);
+    }
+
+    private long createCategoryWithCleanup(String name, Long parentId) {
+        APIResponse resp = plantApi().createCategory(name, parentId, ctx.adminToken);
+        assertEquals(201, resp.status(), "Failed to create category '" + name + "': " + resp.text());
+        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        ctx.addCleanup(() -> plantApi().deleteCategory(id, ctx.adminToken));
+        return id;
+    }
+
+    private String createPlantWithCleanup(String name, long subCategoryId, double price, int quantity) {
+        String trimmed = name.length() > 25 ? name.substring(0, 25).trim() : name.trim();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", trimmed);
+        payload.put("categoryId", subCategoryId);
+        payload.put("price", price);
+        payload.put("quantity", quantity);
+
+        APIResponse resp = plantApi().createPlant(payload, ctx.adminToken);
+        assertEquals(201, resp.status(), "Failed to create plant '" + trimmed + "': " + resp.text());
+        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        ctx.addCleanup(() -> plantApi().deletePlant(id, ctx.adminToken));
+        return trimmed;
     }
 }

@@ -63,3 +63,21 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 400
     And the API response should have success false and message "Validation failed"
     And the API response field error for "categoryId" should be "Category must be a sub-category"
+
+  @TC_API_MD2_09
+  Scenario: Reject POST plant with empty JSON body
+    When I POST a new plant with an empty JSON body
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "name" should be "Plant name is required"
+    And the API response field error for "price" should be "Price is required"
+    And the API response field error for "quantity" should be "Quantity is required"
+    And the API response field error for "categoryId" should be "Category is required"
+
+  @TC_API_MD2_10
+  Scenario: Filter GET plants by main category ID returns plants from all its sub-categories sorted by name ascending
+    Given plants exist across two sub-categories of a main category and one plant under another main category
+    When I GET plants filtered by the first main category ID
+    Then the API response status should be 200
+    And the API response should have success true and message "Plants retrieved successfully"
+    And the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant

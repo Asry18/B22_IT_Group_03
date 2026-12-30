@@ -73,6 +73,10 @@ public class PlantApiClient {
         return api.post("/api/admin/categories", authOptions(token).setData(body));
     }
 
+    public APIResponse deleteCategory(long id, String token) {
+        return api.delete("/api/admin/categories/" + id, authOptions(token));
+    }
+
     /**
      * Returns the ID of an existing sub-category, or creates a fallback main + sub-category
      * if the database has no sub-categories yet.
