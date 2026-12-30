@@ -120,3 +120,18 @@ Feature: M2 Admin Plant Management API
     Then the API response status should be 409
     And the API response should have success false and message "Plant cannot be deleted because it has sales records."
     And getting the created plant by ID should still return 200 with the created plant name
+
+  @TC_API_MD2_16 @known-bug @BUG_M2_003
+  Scenario: Pagination page 2 should return remaining plants without skipping the first record of page 2
+    Given 3 plants exist under an isolated sub-category for pagination testing
+    When I GET page 2 with size 2 for the pagination sub-category
+    Then the API response status should be 200
+    And the paginated response should contain 1 plant on page 2 out of 3 total elements
+
+  @TC_API_MD2_17 @known-bug @BUG_M2_001
+  Scenario: Reject PUT plant update with zero price 0
+    Given a plant already exists with name prefix "QA PutZero" price 12.5 and quantity 5
+    When I PUT an update to the created plant with price 0 and quantity 5
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "price" should be "Price must be greater than 0"

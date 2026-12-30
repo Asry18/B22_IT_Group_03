@@ -35,6 +35,7 @@ public class PlantApiSteps {
     private String filterPlantA;
     private String filterPlantB;
     private String otherCategoryPlant;
+    private long paginationSubCategoryId;
 
     public PlantApiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -304,6 +305,36 @@ public class PlantApiSteps {
         APIResponse getResp = plantApi().getPlant(lastCreatedPlantId, ctx.adminToken);
         assertEquals(expectedStatus, getResp.status(), "Expected plant to still exist: " + getResp.text());
         assertEquals(lastCreatedPlantName, PlantApiClient.parseJson(getResp).path("data").path("name").asText());
+    }
+
+    @Given("{int} plants exist under an isolated sub-category for pagination testing")
+    public void seedPlantsForPagination(int count) {
+        String tag = String.valueOf(System.currentTimeMillis() % 10000);
+        long mainId = createCategoryWithCleanup("PM" + tag, null);
+        this.paginationSubCategoryId = createCategoryWithCleanup("PS" + tag, mainId);
+        for (int i = 1; i <= count; i++) {
+            createPlantWithCleanup(String.format("QA Pg%02d %s", i, tag), paginationSubCategoryId, 10.0 + i, 5);
+        }
+    }
+
+    @When("I GET page {int} with size {int} for the pagination sub-category")
+    public void getPaginatedPlants(int page, int size) {
+        String query = "categoryId=" + paginationSubCategoryId + "&page=" + page + "&size=" + size;
+        ctx.lastResponse = plantApi().listPlants(query, ctx.adminToken);
+        ctx.lastResponseJson = PlantApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @Then("the paginated response should contain {int} plant on page {int} out of {int} total elements")
+    public void verifyPaginatedCount(int expectedCount, int expectedPage, int expectedTotal) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertEquals(expectedPage, data.path("page").asInt());
+        assertEquals(expectedTotal, data.path("totalElements").asInt());
+        assertEquals(
+                expectedCount,
+                data.path("content").size(),
+                "Pagination off-by-one bug! Expected " + expectedCount + " item(s) on page " + expectedPage
+                        + " but got " + data.path("content").size() + ". Full data: " + data
+        );
     }
 
     @Then("the paginated plant list should include both first-category plants in ascending name order and exclude the other-category plant")
