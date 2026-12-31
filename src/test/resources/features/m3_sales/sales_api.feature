@@ -127,3 +127,10 @@ Feature: M3 Admin Sales Management API
     When I GET the in-stock plants
     Then the API response status should be 200
     And only in-stock plants should be listed in name order with quantities unchanged
+
+  # SRS v2.2 section 4.9. Needs database access (see SalesDbSeeder), otherwise skipped.
+  @db @TC_API_MD3_17
+  Scenario: Sold date filter uses Sri Lanka calendar days
+    Given a sale of the sales plant was made at "2026-11-25T19:00:00Z"
+    Then filtering sales from "2026-11-26" to "2026-11-26" should include that sale with a UTC sold date
+    And filtering sales from "2026-11-25" to "2026-11-25" should not include that sale
