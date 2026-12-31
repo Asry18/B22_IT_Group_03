@@ -104,6 +104,11 @@ public class CategoryApiSteps {
         record(categoryApi().update(idOf(name), name, idOf(parentName), ctx.adminToken));
     }
 
+    @Then("category {string} should still be a main category")
+    public void verifyStillMain(String name) {
+        assertEquals(1, findMainCategories(name).size(), name + " is no longer a main category");
+    }
+
 
 
 
