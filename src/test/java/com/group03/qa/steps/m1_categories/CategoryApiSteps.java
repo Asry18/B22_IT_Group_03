@@ -125,7 +125,16 @@ public class CategoryApiSteps {
         record(categoryApi().list(page, size, ctx.adminToken));
     }
 
+    @When("I request the category list with the Client token")
+    public void listAsClient() {
+        record(categoryApi().list(1, 10, ctx.clientToken));
+    }
 
+    @When("I create a main category named {string} without a token via API")
+    public void createWithoutToken(String name) {
+        countBefore = countCategories();
+        record(categoryApi().create(name, null, null));
+    }
 
     // ====  Expected result =====
 

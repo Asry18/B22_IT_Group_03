@@ -141,7 +141,21 @@ Feature: M1 Admin Category Management API
          When I request the category list with page 1 and size 101
          Then the API response status should be 400
          And the API response should have success false and message "Size must be between 1 and 100"
+  # TC_API_MD1_14 : Client token on an Admin API
+  @TC_API_MD1_14
+  Scenario: Client token cannot list admin categories
+    Given I am authenticated as Client via API
+    When I request the category list with the Client token
+    Then the API response status should be 403
+    And the API response should have success false and message "You do not have permission to access this resource"
 
+  # TC_API_MD1_15 : no token
+  @TC_API_MD1_15
+  Scenario: Creating a category without a token is rejected
+    When I create a main category named "NoAuth" without a token via API
+    Then the API response status should be 401
+    And the API response should have success false and message "Authentication required"
+    And no new category should be created
 
 
 

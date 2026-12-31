@@ -76,7 +76,11 @@ public class CategoryApiClient {
     }
 
     private RequestOptions auth(String token) {
-        return RequestOptions.create().setHeader("Authorization", "Bearer " + token);
+        RequestOptions options = RequestOptions.create();
+        if (token != null) {
+            options.setHeader("Authorization", "Bearer " + token);
+        }
+        return options;
     }
 
     private Map<String, Object> body(String name, Long parentId) {
