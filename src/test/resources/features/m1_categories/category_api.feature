@@ -123,6 +123,26 @@ Feature: M1 Admin Category Management API
         And the API response should have success false and message "Category cannot be deleted because it has 2 sub-categories."
         And getting the selected category should return status 200
 
+    # TC_API_MD1_12 : delete an unused category
+    @TC_API_MD1_12
+    Scenario: Admin deletes an unused category
+      Given main category "Temp" exists
+      When I delete category "Temp" via API
+      Then the API response status should be 200
+      And the API response should have success true and message "Category deleted successfully"
+      And the API response should not contain data
+      And getting the selected category should return status 404
+      And the API response should have success false and message "Category not found"
+
+
+       # TC_API_MD1_13 : page size above maximum
+       @TC_API_MD1_13
+       Scenario: Page size 101 is rejected
+         When I request the category list with page 1 and size 101
+         Then the API response status should be 400
+         And the API response should have success false and message "Size must be between 1 and 100"
+
+
 
 
 

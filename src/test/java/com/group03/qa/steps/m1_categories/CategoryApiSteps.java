@@ -120,6 +120,11 @@ public class CategoryApiSteps {
         record(categoryApi().delete(selectedId, ctx.adminToken));
     }
 
+    @When("I request the category list with page {int} and size {int}")
+    public void listCategories(int page, int size) {
+        record(categoryApi().list(page, size, ctx.adminToken));
+    }
+
 
 
     // ====  Expected result =====
@@ -140,7 +145,7 @@ public class CategoryApiSteps {
     }
 
 
-    // Expected result 6.1
+
     @Then("searching categories for {string} should list it once as a main category")
     public void verifyListedOnce(String name) {
         assertEquals(1, findMainCategories(name).size(),
@@ -156,6 +161,11 @@ public class CategoryApiSteps {
     public void verifyGetStatus(int status) {
         record(categoryApi().get(selectedId, ctx.adminToken));
         assertEquals(status, ctx.lastResponse.status(), ctx.lastResponse.text());
+    }
+
+    @Then("the API response should not contain data")
+    public void verifyNoData() {
+        assertFalse(ctx.lastResponseJson.has("data"), "Unexpected data field");
     }
 
     // === Helper methods =====
@@ -240,4 +250,6 @@ public class CategoryApiSteps {
                 "Precondition failed, cannot create '" + name + "': " + response.text());
         deleteAfterScenario(CategoryApiClient.json(response).path("data").path("id").asLong());
     }
+
+
 }
