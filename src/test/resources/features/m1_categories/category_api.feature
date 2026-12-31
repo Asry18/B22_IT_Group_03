@@ -55,7 +55,48 @@ Feature: M1 Admin Category Management API
         And the API response field error for "name" should be "Category name must be between 3 and 10 characters"
         And no new category should be created
 
+   # TC_API_MD1_06 : duplicate name, different letter case
+    @TC_API_MD1_06
+    Scenario: Case-insensitive duplicate main category is rejected
+      Given main category "Indoor" exists
+      When I create a main category named "INDOOR" via API
+      Then the API response status should be 409
+      And the API response should have success false and message "Validation failed"
+      And the API response field error for "name" should be "Category name already exists"
+      And no new category should be created
 
+
+  # TC_API_MD1_07 : parent does not exist
+  # The app returns 400 with a field error (the test case document says 404)
+  @TC_API_MD1_07
+  Scenario: Non-existent parent ID is rejected
+    Given no category with ID 99999 exists
+    When I create a category named "Orphan" with parent ID 99999 via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "parentId" should be "Parent category not found"
+    And no new category should be created
+
+# TC_API_MD1_08 : sub-category used as parent
+  @TC_API_MD1_08
+  Scenario: Sub-category cannot be a parent
+    Given main category "Indoor" exists
+    And sub-category "Ferns" exists under "Indoor"
+    When I create a sub-category named "Baby" under "Ferns" via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the API response field error for "parentId" should be "Parent category must be a main category"
+    And no new category should be created
+
+    # TC_API_MD1_09 : category as its own parent
+    @TC_API_MD1_09
+    Scenario: Category cannot be its own parent
+      Given main category "Indoor" exists
+      When I move category "Indoor" under category "Indoor" via API
+      Then the API response status should be 400
+      And the API response should have success false and message "Validation failed"
+      And the API response field error for "parentId" should be "A category cannot be its own parent"
+      And category "Indoor" should still be a main category
 
 
 

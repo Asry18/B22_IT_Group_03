@@ -64,19 +64,26 @@ public class CategoryApiSteps {
         }
     }
 
+    @Given("no category with ID {int} exists")
+    public void verifyIdIsUnused(int id) {
+        assertEquals(404, categoryApi().get(id, ctx.adminToken).status(),
+                "Precondition failed, category " + id + " exists");
+    }
+
+    @Given("sub-category {string} exists under {string}")
+    public void ensureSubCategory(String name, String parentName) {
+        if (findSubCategories(name, parentName).isEmpty()) {
+            createTestData(name, idOf(parentName));
+        }
+    }
+
 
     //==== Actions ====
 
     @When("I create a main category named {string} via API")
     public void createMainCategory(String name) {
-        ctx.lastResponse = categoryApi().create(name, null, ctx.adminToken);
-        ctx.lastResponseJson = CategoryApiClient.json(ctx.lastResponse);
-
-        // Delete the test data after the scenario, so the test can be run again
-        if (ctx.lastResponse.status() == 201) {
-            long id = ctx.lastResponseJson.path("data").path("id").asLong();
-            ctx.addCleanup(() -> categoryApi().delete(id, ctx.adminToken));
-        }
+        countBefore = countCategories();   // the missing line
+        record(categoryApi().create(name, null, ctx.adminToken));
     }
 
     @When("I create a sub-category named {string} under {string} via API")
@@ -85,6 +92,19 @@ public class CategoryApiSteps {
         countBefore = countCategories();
         record(categoryApi().create(name, parentId, ctx.adminToken));
     }
+
+    @When("I create a category named {string} with parent ID {int} via API")
+    public void createWithParentId(String name, int parentId) {
+        countBefore = countCategories();
+        record(categoryApi().create(name, (long) parentId, ctx.adminToken));
+    }
+
+    @When("I move category {string} under category {string} via API")
+    public void moveCategory(String name, String parentName) {
+        record(categoryApi().update(idOf(name), name, idOf(parentName), ctx.adminToken));
+    }
+
+
 
 
 
@@ -186,5 +206,12 @@ public class CategoryApiSteps {
             }
         }
         return matches;
+    }
+
+    private void createTestData(String name, Long parentId) {
+        APIResponse response = categoryApi().create(name, parentId, ctx.adminToken);
+        assertEquals(201, response.status(),
+                "Precondition failed, cannot create '" + name + "': " + response.text());
+        deleteAfterScenario(CategoryApiClient.json(response).path("data").path("id").asLong());
     }
 }

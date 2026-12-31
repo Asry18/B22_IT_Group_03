@@ -42,12 +42,25 @@ public class CategoryApiClient {
         return api.delete(PATH + "/" + id, auth(token));
     }
 
+    // GET /{id}
+    public APIResponse get(long id, String token) {
+        return api.get(PATH + "/" + id, auth(token));
+    }
 
+    // PUT /{id}
+    public APIResponse update(long id, String name, Long parentId, String token) {
+        return api.put(PATH + "/" + id, auth(token).setData(body(name, parentId)));
+    }
+
+
+    // GET ?page=&size=
     public APIResponse list(int page, int size, String token) {
         return api.get(PATH, auth(token)
                 .setQueryParam("page", page)
                 .setQueryParam("size", size));
     }
+
+
     public static JsonNode json(APIResponse response) {
         try {
             return MAPPER.readTree(response.text());
@@ -58,5 +71,12 @@ public class CategoryApiClient {
 
     private RequestOptions auth(String token) {
         return RequestOptions.create().setHeader("Authorization", "Bearer " + token);
+    }
+
+    private Map<String, Object> body(String name, Long parentId) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        return body;
     }
 }
