@@ -84,6 +84,11 @@ public class ClientCatalogApiSteps {
         return ctx.clientToken;
     }
 
+    @Given("I am authenticated as Client via API")
+    public void authenticateAsClient() {
+        ensureClientToken();
+    }
+
     @Given("a matching plant with prefix {string} and a non-matching plant with prefix {string} exist in the catalog")
     public void seedMatchingAndNonMatchingPlants(String matchingPrefix, String nonMatchingPrefix) {
         String token = ensureAdminToken();
@@ -160,6 +165,19 @@ public class ClientCatalogApiSteps {
     public void guestRequestsUnknownPlantDetails(long unknownId) {
         ctx.lastResponse = catalogApi().getPublicPlantById(unknownId);
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("the Client requests buy-info for the seeded M6 plant")
+    public void clientRequestsBuyInfo() {
+        ctx.lastResponse = catalogApi().getBuyInfo(seededPlantId, ensureClientToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("the Client purchases quantity {int} of the seeded M6 plant via API")
+    public void clientPurchasesSeededPlant(int quantity) {
+        ctx.lastResponse = catalogApi().createPurchase(seededPlantId, quantity, ensureClientToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+        registerSaleCleanupIfCreated(ctx.lastResponse, ctx.lastResponseJson);
     }
 
     @Then("the public catalog response should include the matching plant and exclude the non-matching plant")
@@ -260,6 +278,47 @@ public class ClientCatalogApiSteps {
         JsonNode qtyNode = data.path("availableQuantity");
         assertTrue(qtyNode.isMissingNode() || qtyNode.isNull(),
                 "Expected availableQuantity to be null/hidden, got: " + qtyNode);
+        assertEquals(Boolean.parseBoolean(expectedCanBuy), data.path("canBuy").asBoolean());
+    }
+
+    @Then("the buy-info response should match the seeded M6 plant with unitPrice {bigdecimal}, availableStock {int}, and outOfStock {word}")
+    public void verifyBuyInfoResponse(BigDecimal expectedUnitPrice, int expectedStock, String expectedOutOfStock) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertEquals(seededPlantId, data.path("plantId").asLong());
+        assertEquals(seededPlantName, data.path("plantName").asText());
+        assertEquals(0, expectedUnitPrice.compareTo(data.path("unitPrice").decimalValue()),
+                "Expected unitPrice " + expectedUnitPrice + " but got " + data.path("unitPrice"));
+        assertEquals(expectedStock, data.path("availableStock").asInt());
+        assertEquals(Boolean.parseBoolean(expectedOutOfStock), data.path("outOfStock").asBoolean());
+    }
+
+    @Then("the purchase response should have quantity {int}, unitPrice {bigdecimal}, totalPrice {bigdecimal}, and a UTC ISO 8601 purchaseDate")
+    public void verifyPurchaseResponseFields(int expectedQty, BigDecimal expectedUnitPrice, BigDecimal expectedTotal) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertTrue(data.path("id").asLong() > 0, "Expected positive purchase id");
+        assertEquals(seededPlantId, data.path("plantId").asLong());
+        assertEquals(seededPlantName, data.path("plantName").asText());
+        assertEquals(expectedQty, data.path("quantity").asInt());
+        assertEquals(0, expectedUnitPrice.compareTo(data.path("unitPrice").decimalValue()),
+                "Expected unitPrice " + expectedUnitPrice + " but got " + data.path("unitPrice"));
+        assertEquals(0, expectedTotal.compareTo(data.path("totalPrice").decimalValue()),
+                "Expected totalPrice " + expectedTotal + " but got " + data.path("totalPrice"));
+        String purchaseDate = data.path("purchaseDate").asText();
+        assertTrue(purchaseDate.endsWith("Z"), "Expected UTC ISO 8601 purchaseDate ending in 'Z', got: " + purchaseDate);
+        Instant.parse(purchaseDate);
+    }
+
+    @Then("the public plant details for the seeded M6 plant should now show stockStatus {string}, stockLabel {string}, availableQuantity {int}, and canBuy {word}")
+    public void verifyUpdatedPublicPlantStock(String expectedStatus,
+                                              String expectedLabel,
+                                              int expectedAvailableQty,
+                                              String expectedCanBuy) {
+        APIResponse resp = catalogApi().getPublicPlantById(seededPlantId);
+        assertEquals(200, resp.status(), "Failed to fetch updated plant details: " + resp.text());
+        JsonNode data = ClientCatalogApiClient.parseJson(resp).path("data");
+        assertEquals(expectedStatus, data.path("stockStatus").asText(), "Unexpected stockStatus after purchase");
+        assertEquals(expectedLabel, data.path("stockLabel").asText(), "Unexpected stockLabel after purchase");
+        assertEquals(expectedAvailableQty, data.path("availableQuantity").asInt(), "Unexpected availableQuantity after purchase");
         assertEquals(Boolean.parseBoolean(expectedCanBuy), data.path("canBuy").asBoolean());
     }
 

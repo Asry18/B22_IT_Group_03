@@ -48,3 +48,22 @@ Feature: M6 Client Plant Catalog and Purchase API
     Then the API response status should be 404
     And the API response should have success false and message "Plant not found"
 
+  @TC_API_MD6_07
+  Scenario: Logged-in Client retrieves Buy Plant page data with unit price and exact available stock
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Aloe BuyInfo" price 12.50 and stock quantity 10
+    When the Client requests buy-info for the seeded M6 plant
+    Then the API response status should be 200
+    And the API response should have success true and message "Purchase details retrieved successfully"
+    And the buy-info response should match the seeded M6 plant with unitPrice 12.50, availableStock 10, and outOfStock false
+
+  @TC_API_MD6_08 @known-bug @BUG_M6_001
+  Scenario: Client purchases a plant via API, total price is calculated, and stock is reduced
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Aloe Buy" price 12.50 and stock quantity 4
+    When the Client purchases quantity 2 of the seeded M6 plant via API
+    Then the API response status should be 201
+    And the API response should have success true and message "Purchase completed successfully."
+    And the purchase response should have quantity 2, unitPrice 12.50, totalPrice 25.00, and a UTC ISO 8601 purchaseDate
+    And the public plant details for the seeded M6 plant should now show stockStatus "LOW_STOCK", stockLabel "Only 2 left", availableQuantity 2, and canBuy true
+
