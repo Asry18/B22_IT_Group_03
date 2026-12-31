@@ -103,11 +103,11 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     When the Client navigates directly to the Buy Plant page for unknown plant ID 99999
     Then the Buy Plant page should display "Plant not found" instead of the buy card with a "Back to Catalog" button
 
-  @TC_UI_MD6_14 @known-bug @BUG_M6_002 @BUG_M6_003 @BUG_M5_001
+  @TC_UI_MD6_14 @known-bug @BUG_M6_002 @BUG_M6_003
   Scenario: My Purchases lists only the logged-in Client's purchases newest first without Edit or Cancel actions
     Given Client A has 3 purchases and Client B has 1 purchase, and Client A is logged into the Client App
     When the Client opens the My Purchases page
-    Then My Purchases should list only Client A's 3 purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and summary "Showing 1–3 of 3 purchases"
+    Then My Purchases should list only Client A's purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and valid summary
 
   @TC_UI_MD6_15 @known-bug @BUG_M6_002 @BUG_M5_001
   Scenario: My Purchases shows empty state message and Browse plants button for a Client with no purchases

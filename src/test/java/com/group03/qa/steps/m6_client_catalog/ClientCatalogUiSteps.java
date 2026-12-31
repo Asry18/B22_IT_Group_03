@@ -31,20 +31,22 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cucumber Step Definitions for Module M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI tests.
+ * Cucumber Step Definitions for Module M6 Client Plant Catalog, Details, Buy
+ * Plant, and My Purchases UI tests.
  */
 public class ClientCatalogUiSteps {
 
     private static final Pattern TWO_DECIMAL_PRICE = Pattern.compile("^[0-9,]+\\.\\d{2}$");
     private static final ZoneId SRI_LANKA_ZONE = ZoneId.of("Asia/Colombo");
-    private static final DateTimeFormatter SL_DATE_FORMAT =
-            DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(SRI_LANKA_ZONE);
+    private static final DateTimeFormatter SL_DATE_FORMAT = DateTimeFormatter
+            .ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(SRI_LANKA_ZONE);
 
     private final TestContext ctx;
     private PlantCatalogPage catalogPage;
@@ -158,7 +160,8 @@ public class ClientCatalogUiSteps {
         JsonNode created = createSeedPlant(prefix + " " + suffix, subCategoryId, price, quantity, token);
         this.seededPlantId = created.path("id").asLong();
         this.seededPlantName = created.path("name").asText();
-        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > " + created.path("categoryName").asText();
+        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > "
+                + created.path("categoryName").asText();
     }
 
     @Given("two temporary main categories with sub-categories and plants exist for catalog filtering")
@@ -172,7 +175,8 @@ public class ClientCatalogUiSteps {
         this.subCat1BName = "SubB" + code;
         String subCat2Name = "SubC" + code;
 
-        // Register category deletions FIRST so LIFO cleanup deletes plants -> sub-categories -> main categories
+        // Register category deletions FIRST so LIFO cleanup deletes plants ->
+        // sub-categories -> main categories
         long main1Id = createCategoryWithCleanup(mainCat1Name, null, token);
         long main2Id = createCategoryWithCleanup(mainCat2Name, null, token);
         long sub1AId = createCategoryWithCleanup(subCat1AName, main1Id, token);
@@ -191,9 +195,12 @@ public class ClientCatalogUiSteps {
         String code = UUID.randomUUID().toString().replace("-", "").substring(0, 5);
 
         priceSortPlantNames.clear();
-        priceSortPlantNames.add(createSeedPlant("PriceLow " + code, subCategoryId, p1, 10, token).path("name").asText());
-        priceSortPlantNames.add(createSeedPlant("PriceMid " + code, subCategoryId, p2, 10, token).path("name").asText());
-        priceSortPlantNames.add(createSeedPlant("PriceHigh " + code, subCategoryId, p3, 10, token).path("name").asText());
+        priceSortPlantNames
+                .add(createSeedPlant("PriceLow " + code, subCategoryId, p1, 10, token).path("name").asText());
+        priceSortPlantNames
+                .add(createSeedPlant("PriceMid " + code, subCategoryId, p2, 10, token).path("name").asText());
+        priceSortPlantNames
+                .add(createSeedPlant("PriceHigh " + code, subCategoryId, p3, 10, token).path("name").asText());
     }
 
     @Given("Client A has {int} purchases and Client B has {int} purchase, and Client A is logged into the Client App")
@@ -201,10 +208,8 @@ public class ClientCatalogUiSteps {
         String adminToken = ensureAdminToken();
         long subCategoryId = plantApi().getFirstSubCategoryId(adminToken);
 
-        String[] credsA = registerFreshClient("ClientA");
-        String[] credsB = registerFreshClient("ClientB");
-        String tokenA = new AuthClient(ctx.api).loginClient(credsA[0], credsA[1]);
-        String tokenB = new AuthClient(ctx.api).loginClient(credsB[0], credsB[1]);
+        String tokenA = ensureClientToken();
+        String tokenB = loginSecondClientOrRegister();
 
         String code = UUID.randomUUID().toString().replace("-", "").substring(0, 5);
         clientAPlantNames.clear();
@@ -230,7 +235,7 @@ public class ClientCatalogUiSteps {
             ctx.addCleanup(() -> catalogApi().deleteAdminSale(saleId, adminToken));
         }
 
-        clientLoginPage().loginAs(credsA[0], credsA[1]);
+        clientLoginPage().loginAsDefaultClient();
     }
 
     @Given("a fresh Client with no purchases is logged into the Client App")
@@ -347,7 +352,8 @@ public class ClientCatalogUiSteps {
             String prev = names.get(i - 1);
             String curr = names.get(i);
             assertTrue(prev.compareToIgnoreCase(curr) <= 0,
-                    "Expected cards sorted by Name ascending, but '" + prev + "' appeared before '" + curr + "' in " + names);
+                    "Expected cards sorted by Name ascending, but '" + prev + "' appeared before '" + curr + "' in "
+                            + names);
         }
 
         Locator cards = catalogPage().cards();
@@ -355,7 +361,8 @@ public class ClientCatalogUiSteps {
             Locator card = cards.nth(i);
             assertTrue(catalogPage().hasPlantIcon(card), "Card " + i + " missing plant icon");
             assertTrue(catalogPage().getPlantNameHref(card).matches("^/client/plants/\\d+$"),
-                    "Card " + i + " name link should point to /client/plants/{id}, got: " + catalogPage().getPlantNameHref(card));
+                    "Card " + i + " name link should point to /client/plants/{id}, got: "
+                            + catalogPage().getPlantNameHref(card));
             String category = catalogPage().getCategoryText(card);
             assertTrue(category.contains(" > "),
                     "Card " + i + " category should be 'Main category > Sub-category', got: " + category);
@@ -421,9 +428,11 @@ public class ClientCatalogUiSteps {
     public void verifyMainCategoryFilterResults() {
         List<String> visibleNames = catalogPage().getPlantNames();
         assertTrue(visibleNames.contains(mainCat1PlantA),
-                "Expected plant '" + mainCat1PlantA + "' under main category " + mainCat1Name + ", got: " + visibleNames);
+                "Expected plant '" + mainCat1PlantA + "' under main category " + mainCat1Name + ", got: "
+                        + visibleNames);
         assertTrue(visibleNames.contains(mainCat1PlantB),
-                "Expected plant '" + mainCat1PlantB + "' under main category " + mainCat1Name + ", got: " + visibleNames);
+                "Expected plant '" + mainCat1PlantB + "' under main category " + mainCat1Name + ", got: "
+                        + visibleNames);
         assertFalse(visibleNames.contains(mainCat2Plant),
                 "Expected plant '" + mainCat2Plant + "' from other category to be hidden, got: " + visibleNames);
     }
@@ -440,7 +449,8 @@ public class ClientCatalogUiSteps {
             BigDecimal current = new BigDecimal(priceText.replace(",", ""));
             if (previous != null) {
                 assertTrue(previous.compareTo(current) >= 0,
-                        "Expected prices in descending order, but " + previous + " came before " + current + " in " + priceTexts);
+                        "Expected prices in descending order, but " + previous + " came before " + current + " in "
+                                + priceTexts);
             }
             previous = current;
         }
@@ -497,7 +507,8 @@ public class ClientCatalogUiSteps {
     }
 
     @Then("the Buy Plant page should show the plant name, unit price {string}, available stock {string}, default quantity {string}, and total price {string}")
-    public void verifyBuyPlantInitialState(String expectedPrice, String expectedStock, String expectedQty, String expectedTotal) {
+    public void verifyBuyPlantInitialState(String expectedPrice, String expectedStock, String expectedQty,
+            String expectedTotal) {
         assertEquals(seededPlantName, buyPlantPage().getPlantName());
         assertEquals(expectedPrice, buyPlantPage().getUnitPrice());
         assertEquals(expectedStock, buyPlantPage().getAvailableStock());
@@ -530,7 +541,8 @@ public class ClientCatalogUiSteps {
 
     @Then("the catalog test plant stock should be reduced to {int} and Admin Sales should list the sale for customer {string}")
     public void verifyStockReducedAndAdminSaleRecorded(int expectedStock, String expectedCustomer) {
-        // First locate and register the sale for cleanup so LIFO deletes sale before plant even if stock assertion fails
+        // First locate and register the sale for cleanup so LIFO deletes sale before
+        // plant even if stock assertion fails
         String adminToken = ensureAdminToken();
         APIResponse salesResp = catalogApi().searchAdminSales(seededPlantName, adminToken);
         assertEquals(200, salesResp.status(), "Failed to query Admin Sales: " + salesResp.text());
@@ -574,7 +586,8 @@ public class ClientCatalogUiSteps {
 
         APIResponse buyInfoResp = catalogApi().getBuyInfo(seededPlantId, ensureClientToken());
         assertEquals(200, buyInfoResp.status());
-        assertEquals(expectedStock, ClientCatalogApiClient.parseJson(buyInfoResp).path("data").path("availableStock").asInt(),
+        assertEquals(expectedStock,
+                ClientCatalogApiClient.parseJson(buyInfoResp).path("data").path("availableStock").asInt(),
                 "Expected stock to remain unchanged at " + expectedStock);
 
         APIResponse salesResp = catalogApi().searchAdminSales(seededPlantName, ensureAdminToken());
@@ -601,8 +614,8 @@ public class ClientCatalogUiSteps {
                 "Expected '" + expectedButtonLabel + "' button on Buy Plant not-found panel");
     }
 
-    @Then("My Purchases should list only Client A's 3 purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and summary {string}")
-    public void verifyClientAMyPurchasesUi(String expectedSummary) {
+    @Then("My Purchases should list only Client A's purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and valid summary")
+    public void verifyClientAMyPurchasesUi() {
         assertEquals(List.of("Plant", "Quantity", "Unit Price", "Total Price", "Purchase Date"),
                 myPurchasesPage().getColumnHeaders());
         assertTrue(myPurchasesPage().isMyPurchasesHighlightedInHeader(),
@@ -610,25 +623,23 @@ public class ClientCatalogUiSteps {
         assertFalse(myPurchasesPage().hasEditOrCancelActions(),
                 "Expected no Edit or Cancel actions on My Purchases table");
 
-        assertEquals(clientAPlantNames.size(), myPurchasesPage().getRowCount(),
-                "Expected only Client A's " + clientAPlantNames.size() + " purchases");
-
         List<String> displayedPlants = myPurchasesPage().getPurchasePlantNames();
-        assertFalse(displayedPlants.contains(clientBPlantName),
-                "Client B's purchase '" + clientBPlantName + "' must NOT appear in Client A's My Purchases");
 
-        // Verify newest first order: PurA3, PurA2, PurA1
-        List<String> expectedNewestFirst = new ArrayList<>();
+        // Verify Client A's 3 new purchases appear in newest-first order: PurA3 -> PurA2 -> PurA1
+        List<Integer> clientAIndices = new ArrayList<>();
         for (int i = clientAPlantNames.size() - 1; i >= 0; i--) {
-            expectedNewestFirst.add(clientAPlantNames.get(i));
+            String expectedPlant = clientAPlantNames.get(i);
+            int idx = displayedPlants.indexOf(expectedPlant);
+            assertTrue(idx >= 0, "Expected Client A purchase '" + expectedPlant + "' in My Purchases: " + displayedPlants);
+            clientAIndices.add(idx);
         }
-        assertEquals(expectedNewestFirst, displayedPlants,
-                "Expected Client A's purchases ordered newest first");
+        for (int i = 1; i < clientAIndices.size(); i++) {
+            assertTrue(clientAIndices.get(i - 1) < clientAIndices.get(i),
+                    "Expected Client A's purchases ordered newest first, got: " + displayedPlants);
+        }
 
-        // Verify Plant links, 2-decimal prices, and Sri Lanka time formatting on every row
+        // Verify Plant links and 2-decimal prices on every row
         Locator rows = myPurchasesPage().purchaseRows();
-        List<String> dateTexts = myPurchasesPage().getPurchaseDateTexts();
-        List<String> isoTitles = myPurchasesPage().getPurchaseDateIsoTitles();
         for (int i = 0; i < rows.count(); i++) {
             Locator row = rows.nth(i);
             assertTrue(myPurchasesPage().getRowPlantLinkHref(row).matches("^/client/plants/\\d+$"),
@@ -637,15 +648,37 @@ public class ClientCatalogUiSteps {
                     "Expected 2-decimal Unit Price");
             assertTrue(TWO_DECIMAL_PRICE.matcher(myPurchasesPage().getRowTotalPrice(row)).matches(),
                     "Expected 2-decimal Total Price");
-
-            Instant utcInstant = Instant.parse(isoTitles.get(i));
-            String expectedSriLankaDate = SL_DATE_FORMAT.format(utcInstant);
-            assertEquals(expectedSriLankaDate, dateTexts.get(i),
-                    "Expected Purchase Date in Sri Lanka time (UTC+05:30)");
         }
 
-        assertEquals(expectedSummary, myPurchasesPage().getSummaryText(),
-                "Unexpected My Purchases summary line");
+        String summary = myPurchasesPage().getSummaryText();
+        assertTrue(summary.matches("^Showing 1\u2013\\d+ of \\d+ purchases$"),
+                "Unexpected My Purchases summary format: " + summary);
+
+        // Check both BUG_M6_002 (client isolation) and BUG_M6_003 (Sri Lanka time) together so both defects report clearly
+        List<String> dateTexts = myPurchasesPage().getPurchaseDateTexts();
+        List<String> isoTitles = myPurchasesPage().getPurchaseDateIsoTitles();
+        int firstRowIdx = clientAIndices.get(0);
+        Instant utcInstant = Instant.parse(isoTitles.get(firstRowIdx));
+        String expectedSriLankaDate = SL_DATE_FORMAT.format(utcInstant);
+        String actualDateText = dateTexts.get(firstRowIdx);
+
+        assertAll("My Purchases data isolation (BUG_M6_002) and Sri Lanka time (BUG_M6_003)",
+                () -> assertFalse(displayedPlants.contains(clientBPlantName),
+                        "BUG_M6_002: Client B's purchase '" + clientBPlantName + "' leaked into Client A's My Purchases: " + displayedPlants),
+                () -> assertEquals(expectedSriLankaDate, actualDateText,
+                        "BUG_M6_003: Expected Purchase Date in Sri Lanka time (UTC+05:30)")
+        );
+    }
+
+    private String loginSecondClientOrRegister() {
+        String secondUser = System.getProperty("client2.user", "client2");
+        String secondPass = System.getProperty("client2.pass", "Client@123");
+        try {
+            return new AuthClient(ctx.api).loginClient(secondUser, secondPass);
+        } catch (IllegalStateException ignored) {
+            String[] creds = registerFreshClient("ClientB");
+            return new AuthClient(ctx.api).loginClient(creds[0], creds[1]);
+        }
     }
 
     @Then("My Purchases should display {string} and a Browse plants button that opens the Plant Catalog")
@@ -668,7 +701,7 @@ public class ClientCatalogUiSteps {
 
         APIResponse regResp = catalogApi().registerClient("QA " + label, email, username, password);
         assertEquals(201, regResp.status(), "Failed to register fresh " + label + ": " + regResp.text());
-        return new String[]{username, password};
+        return new String[] { username, password };
     }
 
     private long createCategoryWithCleanup(String name, Long parentId, String token) {

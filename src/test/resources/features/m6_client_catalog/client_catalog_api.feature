@@ -116,7 +116,7 @@ Feature: M6 Client Plant Catalog and Purchase API
     Then the API response status should be 403
     And the API response should have success false and message "You do not have permission to access this resource"
 
-  @TC_API_MD6_15 @known-bug @BUG_M6_002 @BUG_M5_001
+  @TC_API_MD6_15 @known-bug @BUG_M6_002
   Scenario: My Purchases API returns only the logged-in Client's own purchases sorted newest first
     Given Client A has 2 completed purchases and Client B has 1 completed purchase via API
     When Client A requests their My Purchases list with default parameters

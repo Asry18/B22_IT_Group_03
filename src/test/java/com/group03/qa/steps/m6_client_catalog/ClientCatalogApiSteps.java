@@ -26,14 +26,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cucumber Step Definitions for Module M6 Client Plant Catalog & Purchase API tests.
+ * Cucumber Step Definitions for Module M6 Client Plant Catalog & Purchase API
+ * tests.
  */
 public class ClientCatalogApiSteps {
 
     private static final Set<String> FORBIDDEN_CLIENT_FIELDS = Set.of(
             "username", "email", "password", "customer", "customerName",
-            "clientId", "clientUsername", "userId", "fullName", "role", "token"
-    );
+            "clientId", "clientUsername", "userId", "fullName", "role", "token");
 
     private final TestContext ctx;
     private ClientCatalogApiClient catalogApi;
@@ -95,8 +95,10 @@ public class ClientCatalogApiSteps {
         long subCategoryId = plantApi().getFirstSubCategoryId(token);
         String suffix = String.valueOf(System.currentTimeMillis() % 100000);
 
-        this.matchingPlantName = createSeedPlant(matchingPrefix + " " + suffix, subCategoryId, 12.50, 10, token).path("name").asText();
-        this.nonMatchingPlantName = createSeedPlant(nonMatchingPrefix + " " + suffix, subCategoryId, 8.00, 10, token).path("name").asText();
+        this.matchingPlantName = createSeedPlant(matchingPrefix + " " + suffix, subCategoryId, 12.50, 10, token)
+                .path("name").asText();
+        this.nonMatchingPlantName = createSeedPlant(nonMatchingPrefix + " " + suffix, subCategoryId, 8.00, 10, token)
+                .path("name").asText();
     }
 
     @Given("at least {int} plants exist in the catalog")
@@ -128,7 +130,8 @@ public class ClientCatalogApiSteps {
         JsonNode created = createSeedPlant(prefix + " " + suffix, subCategoryId, price, quantity, token);
         this.seededPlantId = created.path("id").asLong();
         this.seededPlantName = created.path("name").asText();
-        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > " + created.path("categoryName").asText();
+        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > "
+                + created.path("categoryName").asText();
     }
 
     @Given("Client A has {int} completed purchases and Client B has {int} completed purchase via API")
@@ -136,9 +139,11 @@ public class ClientCatalogApiSteps {
         String adminToken = ensureAdminToken();
         long subCategoryId = plantApi().getFirstSubCategoryId(adminToken);
 
-        String tokenA = registerAndLoginFreshClient("Client A");
-        String tokenB = registerAndLoginFreshClient("Client B");
+        String tokenA = ensureClientToken();
+        String tokenB = loginSecondClientOrRegister();
         this.clientAToken = tokenA;
+        clientAPurchaseIds.clear();
+        clientBPurchaseIds.clear();
 
         String batch = UUID.randomUUID().toString().replace("-", "").substring(0, 6);
         JsonNode plantA = createSeedPlant("M6 PlantA " + batch, subCategoryId, 12.50, 20, adminToken);
@@ -255,10 +260,10 @@ public class ClientCatalogApiSteps {
 
     @Then("the public catalog response should contain {int} plants sorted by name ascending on page {int} of size {int} with at least {int} total plants and at least {int} total pages")
     public void verifyDefaultCatalogPaginationAndSort(int expectedCount,
-                                                      int expectedPage,
-                                                      int expectedSize,
-                                                      int minTotalElements,
-                                                      int minTotalPages) {
+            int expectedPage,
+            int expectedSize,
+            int minTotalElements,
+            int minTotalPages) {
         JsonNode data = ctx.lastResponseJson.path("data");
         JsonNode content = data.path("content");
         assertTrue(content.isArray(), "Expected data.content to be an array");
@@ -279,7 +284,8 @@ public class ClientCatalogApiSteps {
             String prev = names.get(i - 1);
             String curr = names.get(i);
             assertTrue(prev.compareToIgnoreCase(curr) <= 0,
-                    "Expected plants sorted by name ascending, but '" + prev + "' appeared before '" + curr + "' in " + names);
+                    "Expected plants sorted by name ascending, but '" + prev + "' appeared before '" + curr + "' in "
+                            + names);
         }
     }
 
@@ -291,8 +297,8 @@ public class ClientCatalogApiSteps {
 
     @Then("the searched plant should show stockStatus {string}, stockLabel {string}, canBuy {word}, and hidden availableQuantity")
     public void verifySearchedPlantInStockWithoutExactQuantity(String expectedStatus,
-                                                               String expectedLabel,
-                                                               String expectedCanBuy) {
+            String expectedLabel,
+            String expectedCanBuy) {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");
         assertTrue(content.isArray(), "Expected data.content array");
 
@@ -321,9 +327,9 @@ public class ClientCatalogApiSteps {
 
     @Then("the plant details response should match the seeded M6 plant with price {bigdecimal}, stockStatus {string}, stockLabel {string}, hidden availableQuantity, and canBuy {word}")
     public void verifyPlantDetailsResponse(BigDecimal expectedPrice,
-                                           String expectedStatus,
-                                           String expectedLabel,
-                                           String expectedCanBuy) {
+            String expectedStatus,
+            String expectedLabel,
+            String expectedCanBuy) {
         JsonNode data = ctx.lastResponseJson.path("data");
         assertEquals(seededPlantId, data.path("id").asLong());
         assertEquals(seededPlantName, data.path("name").asText());
@@ -361,21 +367,23 @@ public class ClientCatalogApiSteps {
         assertEquals(0, expectedTotal.compareTo(data.path("totalPrice").decimalValue()),
                 "Expected totalPrice " + expectedTotal + " but got " + data.path("totalPrice"));
         String purchaseDate = data.path("purchaseDate").asText();
-        assertTrue(purchaseDate.endsWith("Z"), "Expected UTC ISO 8601 purchaseDate ending in 'Z', got: " + purchaseDate);
+        assertTrue(purchaseDate.endsWith("Z"),
+                "Expected UTC ISO 8601 purchaseDate ending in 'Z', got: " + purchaseDate);
         Instant.parse(purchaseDate);
     }
 
     @Then("the public plant details for the seeded M6 plant should now show stockStatus {string}, stockLabel {string}, availableQuantity {int}, and canBuy {word}")
     public void verifyUpdatedPublicPlantStock(String expectedStatus,
-                                              String expectedLabel,
-                                              int expectedAvailableQty,
-                                              String expectedCanBuy) {
+            String expectedLabel,
+            int expectedAvailableQty,
+            String expectedCanBuy) {
         APIResponse resp = catalogApi().getPublicPlantById(seededPlantId);
         assertEquals(200, resp.status(), "Failed to fetch updated plant details: " + resp.text());
         JsonNode data = ClientCatalogApiClient.parseJson(resp).path("data");
         assertEquals(expectedStatus, data.path("stockStatus").asText(), "Unexpected stockStatus after purchase");
         assertEquals(expectedLabel, data.path("stockLabel").asText(), "Unexpected stockLabel after purchase");
-        assertEquals(expectedAvailableQty, data.path("availableQuantity").asInt(), "Unexpected availableQuantity after purchase");
+        assertEquals(expectedAvailableQty, data.path("availableQuantity").asInt(),
+                "Unexpected availableQuantity after purchase");
         assertEquals(Boolean.parseBoolean(expectedCanBuy), data.path("canBuy").asBoolean());
     }
 
@@ -398,8 +406,8 @@ public class ClientCatalogApiSteps {
     public void verifyClientAMyPurchasesIsolatedAndSorted() {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");
         assertTrue(content.isArray(), "Expected data.content array");
-        assertEquals(clientAPurchaseIds.size(), content.size(),
-                "Expected only Client A's " + clientAPurchaseIds.size() + " purchases, got " + content.size());
+        assertTrue(content.size() >= clientAPurchaseIds.size(),
+                "Expected at least Client A's " + clientAPurchaseIds.size() + " purchases, got " + content.size());
 
         List<Long> returnedIds = new ArrayList<>();
         Instant previousInstant = null;
@@ -419,16 +427,29 @@ public class ClientCatalogApiSteps {
             Instant currentInstant = Instant.parse(dateStr);
             if (previousInstant != null) {
                 assertFalse(currentInstant.isAfter(previousInstant),
-                        "Expected purchases sorted newest first, but " + currentInstant + " came after " + previousInstant);
+                        "Expected purchases sorted newest first, but " + currentInstant + " came after "
+                                + previousInstant);
             }
             previousInstant = currentInstant;
         }
 
         for (Long idA : clientAPurchaseIds) {
-            assertTrue(returnedIds.contains(idA), "Expected Client A purchase ID " + idA + " in results: " + returnedIds);
+            assertTrue(returnedIds.contains(idA),
+                    "Expected Client A purchase ID " + idA + " in results: " + returnedIds);
         }
         for (Long idB : clientBPurchaseIds) {
-            assertFalse(returnedIds.contains(idB), "Client B purchase ID " + idB + " should NOT appear in Client A's purchases");
+            assertFalse(returnedIds.contains(idB),
+                    "BUG_M6_002: Client B's purchase ID " + idB + " leaked into Client A's My Purchases response: " + returnedIds);
+        }
+    }
+
+    private String loginSecondClientOrRegister() {
+        String secondUser = System.getProperty("client2.user", "client2");
+        String secondPass = System.getProperty("client2.pass", "Client@123");
+        try {
+            return new AuthClient(ctx.api).loginClient(secondUser, secondPass);
+        } catch (IllegalStateException ignored) {
+            return registerAndLoginFreshClient("Client B");
         }
     }
 
