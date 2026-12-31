@@ -1,10 +1,12 @@
 @m5 @api
 Feature: M5 Client Registration API
 
-  @TC_API_MD5_01
+  @TC_API_MD5_01 @known-bug
   Scenario: Register a valid Guest as an Active Client
     When I register a valid Client account through the API
     Then the registration API should create an Active Client account
+    When I log in through the Client API with the registered credentials
+    Then the Client login API should return a successful login and token
 
   @TC_API_MD5_02
   Scenario: Return required-field messages for an empty registration body
@@ -51,10 +53,12 @@ Feature: M5 Client Registration API
     When I register a Client and retry with the same email in different case
     Then the API should reject the duplicate email with status 409
 
-  @TC_API_MD5_11
+  @TC_API_MD5_11 @known-bug
   Scenario: Ignore an extra ADMIN role and create a Client account
     When I submit an API registration with an extra ADMIN role
     Then the API should ignore the requested ADMIN role and create a Client
+    When I attempt Admin login through the API with the registered Client credentials
+    Then the Admin login API should reject the Client with status 403
 
   @TC_API_MD5_12
   Scenario: Reject GET on the registration endpoint
