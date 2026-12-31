@@ -37,3 +37,40 @@ Feature: M4 Admin User Management UI
   Scenario: Searching for a user that does not exist shows "No users found"
     When the Admin searches the Users page for "zzz999"
     Then the Users table should be empty with the message "No users found"
+
+  @TC_UI_MD4_12
+  Scenario: Clicking Cancel on the deactivate prompt makes no change
+    When the Admin searches the Users page for the M4 test clients
+    And the Admin clicks "Deactivate" for the Active M4 client
+    Then the M4 confirmation prompt should say "Are you sure you want to deactivate" the Active M4 client
+    When the Admin clicks "Cancel" in the M4 confirmation prompt
+    Then the Active M4 client should show a "green" "Active" badge and a "Deactivate" action
+    And no M4 success message should be shown
+    And after reloading, the Active M4 client should still be "Active"
+
+  @TC_UI_MD4_13
+  Scenario: Confirming the prompt deactivates an Active user
+    When the Admin searches the Users page for the M4 test clients
+    And the Admin clicks "Deactivate" for the Active M4 client
+    Then the M4 confirmation prompt should say "Are you sure you want to deactivate" the Active M4 client
+    When the Admin clicks "Deactivate" in the M4 confirmation prompt
+    Then the M4 page message should be "User deactivated successfully."
+    And the Active M4 client should show a "grey" "Inactive" badge and an "Activate" action
+
+  @TC_UI_MD4_14
+  Scenario: Activate works without a confirmation prompt
+    When the Admin searches the Users page for the M4 test clients
+    And the Admin clicks "Activate" for the Inactive M4 client
+    Then no M4 confirmation prompt should be shown
+    And the M4 page message should be "User activated successfully."
+    And the Inactive M4 client should show a "green" "Active" badge and a "Deactivate" action
+
+  @TC_UI_MD4_15
+  Scenario: A logged-in Client is logged out with the inactive message after deactivation
+    Given the Active M4 client is logged into the Client App in a second browser
+    When the Admin searches the Users page for the M4 test clients
+    And the Admin clicks "Deactivate" for the Active M4 client
+    And the Admin clicks "Deactivate" in the M4 confirmation prompt
+    Then the Active M4 client should show a "grey" "Inactive" badge and an "Activate" action
+    When the M4 Client reloads the page
+    Then the M4 Client should be on "/client/login" with the message "Your account is inactive. Please contact support."
