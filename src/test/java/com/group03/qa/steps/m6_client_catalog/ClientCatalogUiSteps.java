@@ -271,6 +271,12 @@ public class ClientCatalogUiSteps {
         buyPlantPage().waitForBuyCardLoaded();
     }
 
+    @When("the Client navigates directly to the Buy Plant page for unknown plant ID {long}")
+    public void clientNavigatesToUnknownBuyPlantPage(long unknownId) {
+        buyPlantPage().open(unknownId);
+        buyPlantPage().waitForNotFound();
+    }
+
     @When("the Client changes the Buy Plant quantity to {string}")
     public void clientChangesBuyPlantQuantity(String quantity) {
         buyPlantPage().setQuantity(quantity);
@@ -506,6 +512,13 @@ public class ClientCatalogUiSteps {
         assertEquals(expectedError, buyPlantPage().getQuantityError());
     }
 
+    @Then("the Buy Plant page should display red quantity error {string}")
+    public void verifyBuyPlantRedQuantityError(String expectedError) {
+        assertEquals(expectedError, buyPlantPage().getQuantityError());
+        assertTrue(buyPlantPage().isQuantityErrorVisibleInRed(),
+                "Expected quantity error to be displayed in red (.invalid-feedback)");
+    }
+
     @Then("the Client should remain on the Buy Plant page with stock unchanged at {int} and no sale created")
     public void verifyRemainedOnBuyPageWithNoSaleAndUnchangedStock(int expectedStock) {
         assertTrue(buyPlantPage().currentUrl().contains("/client/plants/" + seededPlantId + "/buy"),
@@ -520,6 +533,24 @@ public class ClientCatalogUiSteps {
         assertEquals(200, salesResp.status());
         assertEquals(0, ClientCatalogApiClient.parseJson(salesResp).path("data").path("content").size(),
                 "Expected no sale record to be created for rejected purchase");
+    }
+
+    @Then("the Buy Plant page should display yellow banner {string} and disable Confirm Purchase")
+    public void verifyOutOfStockBannerAndDisabledConfirm(String expectedBannerText) {
+        assertTrue(buyPlantPage().isOutOfStockYellowBannerVisible(),
+                "Expected yellow out-of-stock banner (.alert-warning) inside card");
+        assertTrue(buyPlantPage().getOutOfStockBannerText().contains(expectedBannerText),
+                "Expected banner text '" + expectedBannerText + "', got: " + buyPlantPage().getOutOfStockBannerText());
+        assertFalse(buyPlantPage().isConfirmPurchaseEnabled(),
+                "Expected Confirm Purchase button to be disabled for out-of-stock plant");
+    }
+
+    @Then("the Buy Plant page should display {string} instead of the buy card with a {string} button")
+    public void verifyBuyPlantNotFound(String expectedMessage, String expectedButtonLabel) {
+        assertFalse(buyPlantPage().isBuyCardVisible(), "Buy card should not be visible for unknown plant ID");
+        assertEquals(expectedMessage, buyPlantPage().getNotFoundMessage());
+        assertTrue(buyPlantPage().isBackToCatalogButtonVisible(),
+                "Expected '" + expectedButtonLabel + "' button on Buy Plant not-found panel");
     }
 
     private String[] registerFreshClient(String label) {

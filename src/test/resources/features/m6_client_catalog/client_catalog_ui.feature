@@ -81,3 +81,25 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     Then the Buy Plant page should display quantity error "Only 2 items available in stock"
     And the Client should remain on the Buy Plant page with stock unchanged at 2 and no sale created
 
+  @TC_UI_MD6_11 @known-bug @BUG_M6_004
+  Scenario: Quantity 0 displays red validation message on Buy Plant page without creating a purchase
+    Given a Client is logged into the Client App
+    And a catalog test plant exists with prefix "Aloe Zero" price 12.50 and stock quantity 5
+    When the Client opens the Buy Plant page for the catalog test plant
+    And the Client enters quantity "0" and clicks Confirm Purchase
+    Then the Buy Plant page should display red quantity error "Quantity must be greater than 0"
+    And the Client should remain on the Buy Plant page with stock unchanged at 5 and no sale created
+
+  @TC_UI_MD6_12
+  Scenario: Buy Plant page for an out-of-stock plant shows yellow banner and disables Confirm Purchase
+    Given a Client is logged into the Client App
+    And a catalog test plant exists with prefix "Cactus OOS" price 10.00 and stock quantity 0
+    When the Client opens the Buy Plant page for the catalog test plant
+    Then the Buy Plant page should display yellow banner "This plant is out of stock" and disable Confirm Purchase
+
+  @TC_UI_MD6_13
+  Scenario: Buy Plant page shows Plant not found and Back to Catalog button when plant ID does not exist
+    Given a Client is logged into the Client App
+    When the Client navigates directly to the Buy Plant page for unknown plant ID 99999
+    Then the Buy Plant page should display "Plant not found" instead of the buy card with a "Back to Catalog" button
+
