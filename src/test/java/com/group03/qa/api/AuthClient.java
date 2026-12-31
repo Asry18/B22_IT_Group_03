@@ -29,14 +29,16 @@ public class AuthClient {
         return login("/api/client/public/auth/login", username, password);
     }
 
+    public APIResponse attemptAdminLogin(String username, String password) {
+        return submitLogin("/api/admin/auth/login", username, password);
+    }
+
+    public APIResponse attemptClientLogin(String username, String password) {
+        return submitLogin("/api/client/public/auth/login", username, password);
+    }
+
     private String login(String endpoint, String username, String password) {
-        APIResponse response = api.post(
-                endpoint,
-                RequestOptions.create().setData(Map.of(
-                        "username", username,
-                        "password", password
-                ))
-        );
+        APIResponse response = submitLogin(endpoint, username, password);
 
         if (response.status() != 200) {
             throw new IllegalStateException(
@@ -54,5 +56,15 @@ public class AuthClient {
         } catch (IOException e) {
             throw new IllegalStateException("Failed to parse login response JSON", e);
         }
+    }
+
+    private APIResponse submitLogin(String endpoint, String username, String password) {
+        return api.post(
+                endpoint,
+                RequestOptions.create().setData(Map.of(
+                        "username", username,
+                        "password", password
+                ))
+        );
     }
 }

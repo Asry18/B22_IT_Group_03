@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ClientRegistrationApiSteps {
 
+    private static final String REGISTRATION_PASSWORD = "Test@1234";
+
     private final TestContext ctx;
     private ClientRegistrationApiClient registrationApi;
     private String adminToken;
@@ -51,6 +53,12 @@ public class ClientRegistrationApiSteps {
     public void registerValidClient() {
         Map<String, Object> payload = validRegistration();
         ctx.lastResponse = registrationApi().register(payload);
+        ctx.lastResponseJson = ClientRegistrationApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("I log in through the Client API with the registered credentials")
+    public void loginAsRegisteredClient() {
+        ctx.lastResponse = new AuthClient(ctx.api).attemptClientLogin(username, REGISTRATION_PASSWORD);
         ctx.lastResponseJson = ClientRegistrationApiClient.parseJson(ctx.lastResponse);
     }
 
@@ -98,6 +106,12 @@ public class ClientRegistrationApiSteps {
         ctx.lastResponseJson = ClientRegistrationApiClient.parseJson(ctx.lastResponse);
     }
 
+    @When("I attempt Admin login through the API with the registered Client credentials")
+    public void attemptAdminLoginWithRegisteredClient() {
+        ctx.lastResponse = new AuthClient(ctx.api).attemptAdminLogin(username, REGISTRATION_PASSWORD);
+        ctx.lastResponseJson = ClientRegistrationApiClient.parseJson(ctx.lastResponse);
+    }
+
     @When("I send GET to the Client registration API")
     public void getRegistrationEndpoint() {
         ctx.lastResponse = registrationApi().getRegistration();
@@ -133,6 +147,15 @@ public class ClientRegistrationApiSteps {
         assertEquals("CLIENT", ctx.lastResponseJson.path("data").path("role").asText());
         assertEquals("ACTIVE", ctx.lastResponseJson.path("data").path("status").asText());
         assertAdminUserExists(username, "CLIENT", "ACTIVE");
+    }
+
+    @Then("the Client login API should return a successful login and token")
+    public void verifyRegisteredClientCanLogIn() {
+        assertEquals(200, ctx.lastResponse.status(), ctx.lastResponse.text());
+        assertTrue(ctx.lastResponseJson.path("success").asBoolean());
+        assertEquals("Login successful", ctx.lastResponseJson.path("message").asText());
+        assertTrue(ctx.lastResponseJson.path("data").path("token").asText().length() > 0,
+                "Successful Client login should return a token");
     }
 
     @Then("the API should reject the registration with status {int} and validation error {string} {string}")
@@ -186,6 +209,14 @@ public class ClientRegistrationApiSteps {
         assertAdminUserExists(username, "CLIENT", "ACTIVE");
     }
 
+    @Then("the Admin login API should reject the Client with status {int}")
+    public void verifyClientCannotLogInAsAdmin(int expectedStatus) {
+        assertEquals(expectedStatus, ctx.lastResponse.status(), ctx.lastResponse.text());
+        assertFalse(ctx.lastResponseJson.path("success").asBoolean());
+        assertEquals("You are not authorized to access the Admin App.",
+                ctx.lastResponseJson.path("message").asText());
+    }
+
     @Then("the API should respond with status {int} and message {string}")
     public void verifyStatusAndMessage(int expectedStatus, String expectedMessage) {
         assertEquals(expectedStatus, ctx.lastResponse.status(), ctx.lastResponse.text());
@@ -225,8 +256,8 @@ public class ClientRegistrationApiSteps {
         payload.put("fullName", "Test Client");
         payload.put("email", email);
         payload.put("username", username);
-        payload.put("password", "Test@1234");
-        payload.put("confirmPassword", "Test@1234");
+        payload.put("password", REGISTRATION_PASSWORD);
+        payload.put("confirmPassword", REGISTRATION_PASSWORD);
         return payload;
     }
 
