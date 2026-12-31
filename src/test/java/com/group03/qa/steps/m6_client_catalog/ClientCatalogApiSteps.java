@@ -180,6 +180,12 @@ public class ClientCatalogApiSteps {
         registerSaleCleanupIfCreated(ctx.lastResponse, ctx.lastResponseJson);
     }
 
+    @When("the Client purchases quantity {int} of unknown plant ID {long} via API")
+    public void clientPurchasesUnknownPlant(int quantity, long unknownId) {
+        ctx.lastResponse = catalogApi().createPurchase(unknownId, quantity, ensureClientToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
     @Then("the public catalog response should include the matching plant and exclude the non-matching plant")
     public void verifyMatchingIncludedAndNonMatchingExcluded() {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");

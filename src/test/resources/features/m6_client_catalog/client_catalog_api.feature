@@ -85,3 +85,20 @@ Feature: M6 Client Plant Catalog and Purchase API
     Then the API response status should be 409
     And the API response should have success false and message "This plant is out of stock"
 
+  @TC_API_MD6_11
+  Scenario: Purchase API rejects quantity 0 with 400 validation error
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Aloe ZeroQty" price 12.50 and stock quantity 5
+    When the Client purchases quantity 0 of the seeded M6 plant via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the M6 API validation error for field "quantity" should be "Quantity must be greater than 0"
+
+  @TC_API_MD6_12
+  Scenario: Purchase API rejects an unknown plant ID with Plant not found validation error
+    Given I am authenticated as Client via API
+    When the Client purchases quantity 1 of unknown plant ID 99999 via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the M6 API validation error for field "plantId" should be "Plant not found"
+
