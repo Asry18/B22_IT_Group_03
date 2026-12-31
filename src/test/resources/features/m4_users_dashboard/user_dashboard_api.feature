@@ -61,3 +61,24 @@ Feature: M4 Admin User Management and Dashboard API
     Then the M4 API response status should be 200
     And every M4 listed user should have status "INACTIVE"
     And the M4 user list should include the Inactive M4 client but not the Active M4 client
+
+  @TC_API_MD4_08
+  Scenario: sortDir=up is rejected with 400
+    When the M4 Admin requests the user list via API with query "sortBy=username&sortDir=up"
+    Then the M4 API response status should be 400
+    And the M4 API response should have success false and message "Invalid sortDir value. Allowed: asc, desc"
+    And the M4 API response should not contain data
+
+  @TC_API_MD4_09
+  Scenario: size=101 is rejected with 400
+    When the M4 Admin requests the user list via API with query "size=101"
+    Then the M4 API response status should be 400
+    And the M4 API response should have success false and message "Size must be between 1 and 100"
+    And the M4 API response should not contain data
+
+  @TC_API_MD4_10
+  Scenario: A page after the last page returns 200 with an empty list
+    When the M4 Admin requests the user list via API with query "page=999"
+    Then the M4 API response status should be 200
+    And the M4 API response should have success true and message "Users retrieved successfully"
+    And the M4 user list should be empty
