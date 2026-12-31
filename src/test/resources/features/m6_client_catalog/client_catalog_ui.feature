@@ -62,3 +62,22 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     When the Client changes the Buy Plant quantity to "3"
     Then the Buy Plant total price should automatically update to "37.50"
 
+  @TC_UI_MD6_09 @known-bug @BUG_M6_001
+  Scenario: Client completes a purchase, redirects to My Purchases, reduces stock, and records Admin sale
+    Given a Client is logged into the Client App
+    And a catalog test plant exists with prefix "Aloe Order" price 12.50 and stock quantity 10
+    When the Client opens the Buy Plant page for the catalog test plant
+    And the Client enters quantity "2" and clicks Confirm Purchase
+    Then the Client should be redirected to My Purchases with success message "Purchase completed successfully."
+    And My Purchases should list the catalog test plant with quantity "2", unit price "12.50", and total price "25.00"
+    And the catalog test plant stock should be reduced to 8 and Admin Sales should list the sale for customer "user"
+
+  @TC_UI_MD6_10
+  Scenario: Quantity above available stock is rejected on Buy Plant page and leaves stock unchanged
+    Given a Client is logged into the Client App
+    And a catalog test plant exists with prefix "Aloe MaxQty" price 12.50 and stock quantity 2
+    When the Client opens the Buy Plant page for the catalog test plant
+    And the Client enters quantity "3" and clicks Confirm Purchase
+    Then the Buy Plant page should display quantity error "Only 2 items available in stock"
+    And the Client should remain on the Buy Plant page with stock unchanged at 2 and no sale created
+

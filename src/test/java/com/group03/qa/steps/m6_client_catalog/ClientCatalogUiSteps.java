@@ -276,6 +276,12 @@ public class ClientCatalogUiSteps {
         buyPlantPage().setQuantity(quantity);
     }
 
+    @When("the Client enters quantity {string} and clicks Confirm Purchase")
+    public void clientEntersQuantityAndConfirms(String quantity) {
+        buyPlantPage().setQuantity(quantity);
+        buyPlantPage().clickConfirmPurchase();
+    }
+
     @Then("the catalog page 1 should display {int} plant cards sorted by Name ascending with icon, details link, category path, two-decimal price, stock badge, and Buy button")
     public void verifyCatalogPage1Cards(int expectedCount) {
         assertEquals(expectedCount, catalogPage().getCardCount(),
@@ -448,6 +454,72 @@ public class ClientCatalogUiSteps {
     @Then("the Buy Plant total price should automatically update to {string}")
     public void verifyBuyPlantTotalPrice(String expectedTotal) {
         assertEquals(expectedTotal, buyPlantPage().getTotalPrice());
+    }
+
+    @Then("the Client should be redirected to My Purchases with success message {string}")
+    public void verifyRedirectToMyPurchasesWithSuccess(String expectedMessage) {
+        ctx.page.waitForURL("**/client/purchases**");
+        myPurchasesPage().waitForTableLoaded();
+        assertTrue(myPurchasesPage().getAlertMessage().contains(expectedMessage),
+                "Expected success alert '" + expectedMessage + "', got: " + myPurchasesPage().getAlertMessage());
+    }
+
+    @Then("My Purchases should list the catalog test plant with quantity {string}, unit price {string}, and total price {string}")
+    public void verifyNewPurchaseRowInMyPurchases(String expectedQty, String expectedUnitPrice, String expectedTotal) {
+        Locator row = myPurchasesPage().rowForPlant(seededPlantName);
+        assertTrue(row.count() > 0, "Expected purchase row for '" + seededPlantName + "' in My Purchases");
+        Locator firstRow = row.first();
+        assertEquals(expectedQty, myPurchasesPage().getRowQuantity(firstRow));
+        assertEquals(expectedUnitPrice, myPurchasesPage().getRowUnitPrice(firstRow));
+        assertEquals(expectedTotal, myPurchasesPage().getRowTotalPrice(firstRow));
+    }
+
+    @Then("the catalog test plant stock should be reduced to {int} and Admin Sales should list the sale for customer {string}")
+    public void verifyStockReducedAndAdminSaleRecorded(int expectedStock, String expectedCustomer) {
+        // First locate and register the sale for cleanup so LIFO deletes sale before plant even if stock assertion fails
+        String adminToken = ensureAdminToken();
+        APIResponse salesResp = catalogApi().searchAdminSales(seededPlantName, adminToken);
+        assertEquals(200, salesResp.status(), "Failed to query Admin Sales: " + salesResp.text());
+        JsonNode salesContent = ClientCatalogApiClient.parseJson(salesResp).path("data").path("content");
+
+        JsonNode matchedSale = null;
+        for (JsonNode sale : salesContent) {
+            if (seededPlantName.equals(sale.path("plantName").asText())) {
+                matchedSale = sale;
+                long saleId = sale.path("id").asLong();
+                ctx.addCleanup(() -> catalogApi().deleteAdminSale(saleId, adminToken));
+                break;
+            }
+        }
+        assertNotNull(matchedSale, "Expected Admin Sales to list sale for '" + seededPlantName + "'");
+        assertEquals(expectedCustomer, matchedSale.path("customer").asText(),
+                "Expected Admin Sales customer '" + expectedCustomer + "'");
+
+        APIResponse buyInfoResp = catalogApi().getBuyInfo(seededPlantId, ensureClientToken());
+        assertEquals(200, buyInfoResp.status(), "Failed to check updated stock: " + buyInfoResp.text());
+        int actualStock = ClientCatalogApiClient.parseJson(buyInfoResp).path("data").path("availableStock").asInt();
+        assertEquals(expectedStock, actualStock, "Expected stock to be reduced to " + expectedStock);
+    }
+
+    @Then("the Buy Plant page should display quantity error {string}")
+    public void verifyBuyPlantQuantityError(String expectedError) {
+        assertEquals(expectedError, buyPlantPage().getQuantityError());
+    }
+
+    @Then("the Client should remain on the Buy Plant page with stock unchanged at {int} and no sale created")
+    public void verifyRemainedOnBuyPageWithNoSaleAndUnchangedStock(int expectedStock) {
+        assertTrue(buyPlantPage().currentUrl().contains("/client/plants/" + seededPlantId + "/buy"),
+                "Expected Client to stay on Buy Plant page, got: " + buyPlantPage().currentUrl());
+
+        APIResponse buyInfoResp = catalogApi().getBuyInfo(seededPlantId, ensureClientToken());
+        assertEquals(200, buyInfoResp.status());
+        assertEquals(expectedStock, ClientCatalogApiClient.parseJson(buyInfoResp).path("data").path("availableStock").asInt(),
+                "Expected stock to remain unchanged at " + expectedStock);
+
+        APIResponse salesResp = catalogApi().searchAdminSales(seededPlantName, ensureAdminToken());
+        assertEquals(200, salesResp.status());
+        assertEquals(0, ClientCatalogApiClient.parseJson(salesResp).path("data").path("content").size(),
+                "Expected no sale record to be created for rejected purchase");
     }
 
     private String[] registerFreshClient(String label) {
