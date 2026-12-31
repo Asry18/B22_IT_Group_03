@@ -1,0 +1,38 @@
+@m4 @api
+Feature: M4 Admin User Management and Dashboard API
+  SRS 6.2 (Dashboard), 6.6 (User Management), 4.2 and 4.8.
+  Each scenario creates its own uniquely named clients / plants so it does not depend on
+  data created by other modules, and removes plants and sales it created afterwards.
+
+  Background:
+    Given the M4 Admin is authenticated via API
+
+  @smoke @TC_API_MD4_01
+  Scenario: Dashboard summary with a valid Admin token returns 200 with category, plant, sales and user counts
+    When the M4 Admin requests the dashboard summary via API
+    Then the M4 API response status should be 200
+    And the M4 API response should have success true and message "Dashboard summary retrieved successfully"
+    And the dashboard summary should contain the category, plant, sales and user counts
+
+  @TC_API_MD4_02
+  Scenario: Dashboard summary without a token is rejected with 401 "Authentication required"
+    When the dashboard summary is requested via API without a token
+    Then the M4 API response status should be 401
+    And the M4 API response should have success false and message "Authentication required"
+    And the M4 API response should not contain data
+
+  @TC_API_MD4_03
+  Scenario: Dashboard summary with a Client token is rejected with 403
+    When the dashboard summary is requested via API with the seeded Client token
+    Then the M4 API response status should be 403
+    And the M4 API response should have success false and message "You do not have permission to access this resource"
+    And the M4 API response should not contain data
+
+  @TC_API_MD4_04
+  Scenario: Dashboard lowStock counts plants with quantity 0 and 4 but not 5 or 20
+    Given the M4 dashboard summary has been recorded
+    And M4 test plants exist with quantities 0, 4, 5 and 20
+    When the M4 Admin requests the dashboard summary via API
+    Then the M4 API response status should be 200
+    And the dashboard "plants.total" should have increased by 4
+    And the dashboard "plants.lowStock" should have increased by 2
