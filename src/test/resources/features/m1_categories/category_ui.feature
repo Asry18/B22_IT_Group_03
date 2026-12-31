@@ -71,3 +71,31 @@ Feature: M1 Admin Category Management UI
          Then the parent dropdown should include "Indoor" but not "Ferns"
 
 
+      # TC_UI_MD1_07 : empty name
+      @TC_UI_MD1_07
+      Scenario: Empty name shows an error
+        Given Admin is logged into the Admin App
+        When Admin opens the Add Category page
+        And Admin saves a category named "" with no parent
+        Then the category name error should be "Category name is required"
+
+      @TC_UI_MD1_08
+      Scenario: Too short name shows an error
+        Given Admin is logged into the Admin App
+        When Admin opens the Add Category page
+        And Admin saves a category named "ab" with no parent
+        Then the category name error should be "Category name must be between 3 and 10 characters"
+
+
+        @TC_UI_MD1_09
+        Scenario: Spaces around the name are trimmed
+          Given no main category named "Herbs" exists
+          And Admin is logged into the Admin App
+          When Admin opens the Add Category page
+          And Admin saves a category named "   Herbs   " with no parent
+          Then the category list should show the message "Category created successfully"
+          And "Herbs" should be listed as a main category
+
+
+
+

@@ -212,6 +212,13 @@ public class CategoryUiSteps {
         assertFalse(form().parentOptions().contains(excluded));
     }
 
+    // TC_UI_MD1_07, 08, 10
+    @Then("the category name error should be {string}")
+    public void verifyNameError(String message) {
+        assertEquals(message, form().nameError());
+        assertTrue(ctx.page.url().endsWith("/admin/categories/add"), "Left the Add page");
+    }
+
     private int countCategories() {
         APIResponse response = categoryApi().list(1, 1, ctx.adminToken);
         assertEquals(200, response.status(), response.text());
