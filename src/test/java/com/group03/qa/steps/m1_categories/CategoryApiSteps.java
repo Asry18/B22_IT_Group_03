@@ -1,65 +1,83 @@
 package com.group03.qa.steps.m1_categories;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.group03.qa.api.PlantApiClient;
+import com.group03.qa.api.CategoryApiClient;
 import com.group03.qa.context.TestContext;
 import com.microsoft.playwright.APIResponse;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Step definitions for M1 Category Management API tests. */
 public class CategoryApiSteps {
 
     private final TestContext ctx;
-    private final CategoryData data;
 
-    public CategoryApiSteps(TestContext ctx, CategoryData data) {
+    public CategoryApiSteps(TestContext ctx) {
         this.ctx = ctx;
-        this.data = data;
     }
 
-    private void record(APIResponse response) {
-        ctx.lastResponse = response;
-        ctx.lastResponseJson = PlantApiClient.parseJson(response);
+    // ctx.api is created in Hooks, so build the client only when a step needs it
+    private CategoryApiClient categoryApi() {
+        return new CategoryApiClient(ctx.api);
     }
 
-    private void create(String name, Long parentId) {
-        record(data.api().create(name, parentId, ctx.adminToken));
-        if (ctx.lastResponse.status() == 201) {
-            data.cleanupById(ctx.lastResponseJson.path("data").path("id").asLong());
+    // Precondition
+    @Given("no main category named {string} exists")
+    public void removeMainCategory(String name) {
+        for (JsonNode category : findMainCategories(name)) {
+            APIResponse response = categoryApi().delete(category.path("id").asLong(), ctx.adminToken);
+            assertEquals(200, response.status(),
+                    "Precondition failed, cannot delete '" + name + "': " + response.text());
         }
     }
 
-    @Given("no category named {string} exists")
-    public void noCategory(String name) {
-        data.remove(name);
+    // Action
+    @When("I create a main category named {string} via API")
+    public void createMainCategory(String name) {
+        ctx.lastResponse = categoryApi().create(name, null, ctx.adminToken);
+        ctx.lastResponseJson = CategoryApiClient.json(ctx.lastResponse);
+
+        // Delete the test data after the scenario, so the test can be run again
+        if (ctx.lastResponse.status() == 201) {
+            long id = ctx.lastResponseJson.path("data").path("id").asLong();
+            ctx.addCleanup(() -> categoryApi().delete(id, ctx.adminToken));
+        }
     }
 
-    @When("I create category {string} as a main category via API")
-    public void createMain(String name) {
-        create(name, null);
+    // Expected result 5.1
+    @Then("the created category should be a main category named {string}")
+    public void verifyCreatedMainCategory(String name) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertTrue(data.path("id").asLong() > 0, "data.id is missing");
+        assertEquals(name, data.path("name").asText());
+        assertTrue(data.path("parentId").isNull(), "Expected no parent, got: " + data);
     }
 
-    @Then("the returned category should be {string} with no parent")
-    public void returnedMain(String name) {
-        JsonNode category = ctx.lastResponseJson.path("data");
-        assertEquals(name, category.path("name").asText());
-        assertTrue(category.path("id").asLong() > 0);
-        assertTrue(category.path("parentId").isNull());
+    // Expected result 6.1
+    @Then("searching categories for {string} should list it once as a main category")
+    public void verifyListedOnce(String name) {
+        assertEquals(1, findMainCategories(name).size(),
+                "Expected exactly one main category named " + name);
     }
 
-    @Then("searching categories for {string} should find it exactly {int} time(s)")
-    public void searchCount(String name, int expected) {
-        APIResponse response = data.api().list("size=100&search=" + name, ctx.adminToken);
-        int count = 0;
-        for (JsonNode category : PlantApiClient.parseJson(response).path("data").path("content")) {
-            if (category.path("name").asText().equalsIgnoreCase(name)) {
-                count++;
+    private List<JsonNode> findMainCategories(String name) {
+        APIResponse response = categoryApi().search(name, ctx.adminToken);
+        assertEquals(200, response.status(), "Search failed: " + response.text());
+
+        List<JsonNode> matches = new ArrayList<>();
+        for (JsonNode item : CategoryApiClient.json(response).path("data").path("content")) {
+            // search is a partial match, so compare the full name
+            if (item.path("name").asText().equalsIgnoreCase(name) && item.path("parentId").isNull()) {
+                matches.add(item);
             }
         }
-        assertEquals(expected, count);
+        return matches;
     }
 }

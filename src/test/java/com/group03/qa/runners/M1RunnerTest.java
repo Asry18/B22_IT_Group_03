@@ -7,7 +7,10 @@ import org.junit.platform.suite.api.Suite;
 
 import static io.cucumber.junit.platform.engine.Constants.GLUE_PROPERTY_NAME;
 
-/** JUnit 5 Suite runner for Module M1 (Admin Category Management). */
+/**
+ * JUnit 5 Platform Suite runner for Module M1 (Category Management).
+ * Ends with *Test so Maven Surefire discovers it automatically.
+ */
 @Suite
 @IncludeEngines("cucumber")
 @SelectClasspathResource("features/m1_categories")
