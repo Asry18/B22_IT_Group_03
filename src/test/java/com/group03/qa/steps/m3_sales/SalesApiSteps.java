@@ -78,6 +78,13 @@ public class SalesApiSteps {
         data.createPlant(n4, price, s4);
     }
 
+    @Given("a sale of the sales plant was made at {string}")
+    public void seedBackDatedSale(String soldAt) {
+        SalesDbSeeder.requireDatabaseAccess();
+        data.createPlant("Aloe Vera", new BigDecimal("12.50"), 10);
+        SalesDbSeeder.setSoldAt(data.adminSale(1), Instant.parse(soldAt));
+    }
+
     // ---------- Requests ----------
 
     @When("I POST a sale of quantity {bigdecimal} for the sales plant")
@@ -261,6 +268,28 @@ public class SalesApiSteps {
             assertEquals(plant.stock() > 0, names.contains(plant.name()), "Wrong listing for " + plant.name());
             assertEquals(plant.stock(), data.stockOf(plant));
         }
+    }
+
+    @Then("filtering sales from {string} to {string} should include that sale with a UTC sold date")
+    public void verifyIncluded(String from, String to) {
+        JsonNode sale = filtered(from, to).stream()
+                .filter(s -> s.path("id").asLong() == data.saleId)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Sale missing for " + from + " to " + to));
+        assertTrue(sale.path("soldDate").asText().endsWith("Z"));
+    }
+
+    @Then("filtering sales from {string} to {string} should not include that sale")
+    public void verifyExcluded(String from, String to) {
+        assertTrue(filtered(from, to).stream().noneMatch(s -> s.path("id").asLong() == data.saleId),
+                "Sale should be excluded for " + from + " to " + to);
+    }
+
+    private List<JsonNode> filtered(String from, String to) {
+        record(data.sales().listSales("size=100&soldFrom=" + from + "&soldTo=" + to, data.adminToken()));
+        assertEquals(200, ctx.lastResponse.status(), ctx.lastResponse.text());
+        assertTrue(ctx.lastResponseJson.path("success").asBoolean());
+        return content(ctx.lastResponse);
     }
 
     private static List<JsonNode> content(APIResponse response) {
