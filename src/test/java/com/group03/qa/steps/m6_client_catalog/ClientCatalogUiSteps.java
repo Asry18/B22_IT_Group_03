@@ -145,6 +145,11 @@ public class ClientCatalogUiSteps {
         return ctx.clientToken;
     }
 
+    @Given("a Client is logged into the Client App")
+    public void clientLogsIntoClientApp() {
+        clientLoginPage().loginAsDefaultClient();
+    }
+
     @Given("a catalog test plant exists with prefix {string} price {double} and stock quantity {int}")
     public void seedCatalogTestPlant(String prefix, double price, int quantity) {
         String token = ensureAdminToken();
@@ -228,6 +233,23 @@ public class ClientCatalogUiSteps {
         plantDetailsPage().waitForNotFound();
     }
 
+    @When("a Guest opens the Plant Catalog page and clicks Buy on the catalog test plant")
+    public void guestOpensCatalogAndClicksBuy() {
+        catalogPage().open();
+        assertTrue(catalogPage().findPlantInCatalog(seededPlantName),
+                "Seeded plant '" + seededPlantName + "' not found in catalog");
+        catalogPage().clickBuyButton(seededPlantName);
+        ctx.page.waitForURL("**/client/login**");
+        clientLoginPage().waitForLoaded();
+    }
+
+    @When("the Guest logs in with valid Client credentials on the redirected login page")
+    public void guestLogsInOnRedirectedLoginPage() {
+        clientLoginPage().submitCredentials(ConfigManager.clientUser(), ConfigManager.clientPass());
+        ctx.page.waitForURL("**/client/plants/" + seededPlantId + "/buy**");
+        buyPlantPage().waitForBuyCardLoaded();
+    }
+
     @When("the Guest clicks page {int} in the catalog pagination")
     public void guestClicksPaginationPage(int pageNumber) {
         catalogPage().clickPage(pageNumber);
@@ -241,6 +263,17 @@ public class ClientCatalogUiSteps {
     @When("the Guest sorts the catalog by {string}")
     public void guestSortsCatalogByLabel(String sortLabel) {
         catalogPage().selectSortByLabel(sortLabel);
+    }
+
+    @When("the Client opens the Buy Plant page for the catalog test plant")
+    public void clientOpensBuyPlantPage() {
+        buyPlantPage().open(seededPlantId);
+        buyPlantPage().waitForBuyCardLoaded();
+    }
+
+    @When("the Client changes the Buy Plant quantity to {string}")
+    public void clientChangesBuyPlantQuantity(String quantity) {
+        buyPlantPage().setQuantity(quantity);
     }
 
     @Then("the catalog page 1 should display {int} plant cards sorted by Name ascending with icon, details link, category path, two-decimal price, stock badge, and Buy button")
@@ -384,6 +417,37 @@ public class ClientCatalogUiSteps {
     @Then("the Plant Details page should display {string}")
     public void verifyPlantDetailsNotFound(String expectedMessage) {
         assertEquals(expectedMessage, plantDetailsPage().getNotFoundMessage());
+    }
+
+    @Then("the Guest should be redirected to the Client login page with a returnTo parameter for that plant's Buy page")
+    public void verifyRedirectToClientLoginWithReturnTo() {
+        String url = clientLoginPage().currentUrl();
+        String decoded = URLDecoder.decode(url, StandardCharsets.UTF_8);
+        assertTrue(decoded.contains("/client/login"), "Expected redirect to /client/login, got: " + url);
+        assertTrue(decoded.contains("returnTo=/client/plants/" + seededPlantId + "/buy"),
+                "Expected returnTo=/client/plants/" + seededPlantId + "/buy in URL, got: " + decoded);
+    }
+
+    @Then("the Client should be returned to the Buy Plant page for the catalog test plant")
+    public void verifyReturnedToBuyPlantPageAfterLogin() {
+        String url = buyPlantPage().currentUrl();
+        assertTrue(url.endsWith("/client/plants/" + seededPlantId + "/buy"),
+                "Expected Client to be returned to /client/plants/" + seededPlantId + "/buy, got: " + url);
+        assertEquals(seededPlantName, buyPlantPage().getPlantName());
+    }
+
+    @Then("the Buy Plant page should show the plant name, unit price {string}, available stock {string}, default quantity {string}, and total price {string}")
+    public void verifyBuyPlantInitialState(String expectedPrice, String expectedStock, String expectedQty, String expectedTotal) {
+        assertEquals(seededPlantName, buyPlantPage().getPlantName());
+        assertEquals(expectedPrice, buyPlantPage().getUnitPrice());
+        assertEquals(expectedStock, buyPlantPage().getAvailableStock());
+        assertEquals(expectedQty, buyPlantPage().getQuantityValue());
+        assertEquals(expectedTotal, buyPlantPage().getTotalPrice());
+    }
+
+    @Then("the Buy Plant total price should automatically update to {string}")
+    public void verifyBuyPlantTotalPrice(String expectedTotal) {
+        assertEquals(expectedTotal, buyPlantPage().getTotalPrice());
     }
 
     private String[] registerFreshClient(String label) {

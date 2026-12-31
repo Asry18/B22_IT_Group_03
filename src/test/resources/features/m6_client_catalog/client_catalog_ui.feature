@@ -45,3 +45,20 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     When a Guest navigates directly to Plant Details for unknown plant ID 99999
     Then the Plant Details page should display "Plant not found"
 
+  @TC_UI_MD6_07
+  Scenario: Guest clicking Buy is redirected to Client login and returned to Buy Plant page after login
+    Given a catalog test plant exists with prefix "AAA AloeBuy" price 12.50 and stock quantity 5
+    When a Guest opens the Plant Catalog page and clicks Buy on the catalog test plant
+    Then the Guest should be redirected to the Client login page with a returnTo parameter for that plant's Buy page
+    When the Guest logs in with valid Client credentials on the redirected login page
+    Then the Client should be returned to the Buy Plant page for the catalog test plant
+
+  @TC_UI_MD6_08
+  Scenario: Buy Plant page defaults Quantity to 1 and recalculates Total Price automatically
+    Given a Client is logged into the Client App
+    And a catalog test plant exists with prefix "Aloe Calc" price 12.50 and stock quantity 10
+    When the Client opens the Buy Plant page for the catalog test plant
+    Then the Buy Plant page should show the plant name, unit price "12.50", available stock "10", default quantity "1", and total price "12.50"
+    When the Client changes the Buy Plant quantity to "3"
+    Then the Buy Plant total price should automatically update to "37.50"
+
