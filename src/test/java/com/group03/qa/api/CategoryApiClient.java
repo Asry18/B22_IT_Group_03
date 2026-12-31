@@ -60,6 +60,12 @@ public class CategoryApiClient {
                 .setQueryParam("size", size));
     }
 
+    // GET ?parentId=
+    public APIResponse listChildren(long parentId, String token) {
+        return api.get(PATH, auth(token)
+                .setQueryParam("parentId", String.valueOf(parentId))
+                .setQueryParam("size", 100));
+    }
 
     public static JsonNode json(APIResponse response) {
         try {

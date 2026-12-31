@@ -99,6 +99,31 @@ Feature: M1 Admin Category Management API
       And category "Indoor" should still be a main category
 
 
+      # TC_API_MD1_10 : move a main category that has sub-categories
+      @TC_API_MD1_10
+      Scenario: Main category with sub-categories cannot be moved
+        Given main category "Indoor" exists
+        And sub-category "Ferns" exists under "Indoor"
+        And main category "Outdoor" exists
+        When I move category "Indoor" under category "Outdoor" via API
+        Then the API response status should be 400
+        And the API response should have success false and message "Validation failed"
+        And the API response field error for "parentId" should be "A category with sub-categories cannot be moved under another category"
+        And category "Indoor" should still be a main category
+
+      # TC_API_MD1_11 : delete a category that has 2 sub-categories
+      @TC_API_MD1_11
+      Scenario: Category with sub-categories cannot be deleted
+        Given main category "Indoor" exists
+        And sub-category "Ferns" exists under "Indoor"
+        And sub-category "Cacti" exists under "Indoor"
+        And category "Indoor" has exactly 2 sub-categories
+        When I delete category "Indoor" via API
+        Then the API response status should be 409
+        And the API response should have success false and message "Category cannot be deleted because it has 2 sub-categories."
+        And getting the selected category should return status 200
+
+
 
 
 

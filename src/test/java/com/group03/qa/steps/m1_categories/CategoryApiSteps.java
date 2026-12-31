@@ -20,6 +20,7 @@ public class CategoryApiSteps {
 
     private final TestContext ctx;
     private int countBefore;
+    private long selectedId;
 
     public CategoryApiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -77,6 +78,15 @@ public class CategoryApiSteps {
         }
     }
 
+    @Given("category {string} has exactly {int} sub-categories")
+    public void verifyChildCount(String name, int expected) {
+        APIResponse response = categoryApi().listChildren(idOf(name), ctx.adminToken);
+        assertEquals(200, response.status(), "List failed: " + response.text());
+        assertEquals(expected,
+                CategoryApiClient.json(response).path("data").path("totalElements").asInt(),
+                "Precondition failed, wrong number of sub-categories under " + name);
+    }
+
 
     //==== Actions ====
 
@@ -104,16 +114,21 @@ public class CategoryApiSteps {
         record(categoryApi().update(idOf(name), name, idOf(parentName), ctx.adminToken));
     }
 
+    @When("I delete category {string} via API")
+    public void deleteCategory(String name) {
+        selectedId = idOf(name);
+        record(categoryApi().delete(selectedId, ctx.adminToken));
+    }
+
+
+
+    // ====  Expected result =====
+
     @Then("category {string} should still be a main category")
     public void verifyStillMain(String name) {
         assertEquals(1, findMainCategories(name).size(), name + " is no longer a main category");
     }
 
-
-
-
-
-    // ====  Expected result =====
 
     @Then("the created category should be a sub-category named {string} under {string}")
     public void verifyCreatedSubCategory(String name, String parentName) {
@@ -135,6 +150,12 @@ public class CategoryApiSteps {
     @Then("no new category should be created")
     public void verifyNothingCreated() {
         assertEquals(countBefore, countCategories(), "Category count changed");
+    }
+
+    @Then("getting the selected category should return status {int}")
+    public void verifyGetStatus(int status) {
+        record(categoryApi().get(selectedId, ctx.adminToken));
+        assertEquals(status, ctx.lastResponse.status(), ctx.lastResponse.text());
     }
 
     // === Helper methods =====
