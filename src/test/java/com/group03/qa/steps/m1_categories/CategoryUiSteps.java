@@ -219,6 +219,19 @@ public class CategoryUiSteps {
         assertTrue(ctx.page.url().endsWith("/admin/categories/add"), "Left the Add page");
     }
 
+    // TC_UI_MD1_10
+    @Then("there should be only one {string} under {string}")
+    public void verifyNoDuplicate(String name, String parent) {
+        list().open("");
+        list().search(name);
+        long count = list().rows().all().stream()
+                .filter(r -> r.locator(".category-name").innerText().equalsIgnoreCase(name))
+                .filter(r -> r.locator(".category-parent").innerText().equalsIgnoreCase(parent))
+                .count();
+        assertEquals(1, count);
+    }
+
+
     private int countCategories() {
         APIResponse response = categoryApi().list(1, 1, ctx.adminToken);
         assertEquals(200, response.status(), response.text());

@@ -96,6 +96,16 @@ Feature: M1 Admin Category Management UI
           Then the category list should show the message "Category created successfully"
           And "Herbs" should be listed as a main category
 
+# TC_UI_MD1_10 : duplicate under the same parent
+  @TC_UI_MD1_10
+  Scenario: Duplicate sub-category name is rejected
+    Given main category "Indoor" exists
+    And sub-category "Ferns" exists under "Indoor"
+    And Admin is logged into the Admin App
+    When Admin opens the Add Category page
+    And Admin saves a category named "ferns" with parent "Indoor"
+    Then the category name error should be "Category name already exists"
+    And there should be only one "Ferns" under "Indoor"
 
 
 
