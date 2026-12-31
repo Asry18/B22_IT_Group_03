@@ -248,6 +248,37 @@ public class CategoryUiSteps {
         assertEquals(0, list().row(name).count(), name + " is still listed");
     }
 
+    // ===== TC_UI_MD1_12 =====
+    @When("Admin opens the edit page of category ID {int}")
+    public void openEdit(int id) {
+        form().openEdit(id);
+    }
+
+    @Then("the page should display {string}")
+    public void verifyNotFound(String message) {
+        form().notFound().waitFor();
+        assertEquals(message, form().notFound().innerText().trim());
+    }
+
+    // ===== TC_UI_MD1_13, 14 =====
+    @When("Admin clicks Delete on the category {string}")
+    public void clickDelete(String name) {
+        list().search(name);
+        list().clickDelete(name);
+    }
+
+    @Then("a delete confirmation for {string} should be displayed")
+    public void verifyConfirmation(String name) {
+        list().confirmMessage().waitFor();
+        assertTrue(list().confirmMessage().innerText().contains(name));
+    }
+
+    @When("Admin confirms the category deletion")
+    public void confirmDeletion() {
+        list().confirmDelete();
+    }
+
+
 
     private int countCategories() {
         APIResponse response = categoryApi().list(1, 1, ctx.adminToken);

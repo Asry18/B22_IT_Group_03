@@ -122,6 +122,24 @@ Feature: M1 Admin Category Management UI
        And "Garden" should be listed as a main category
        And the category "Outdoor" should not be listed
 
+    @TC_UI_MD1_12
+    Scenario: Editing a missing category shows not found
+      Given no category with ID 99999 exists
+      And Admin is logged into the Admin App
+      When Admin opens the edit page of category ID 99999
+      Then the page should display "Category not found"
+
+    @TC_UI_MD1_13
+    Scenario: Delete an unused category
+      Given main category "Temp" exists
+      And Admin is logged into the Admin App
+      When Admin opens the Category List page
+      And Admin clicks Delete on the category "Temp"
+      Then a delete confirmation for "Temp" should be displayed
+      When Admin confirms the category deletion
+      Then the category list should show the message "Category deleted successfully"
+      And the category "Temp" should not be listed
+
 
 
 

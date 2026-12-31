@@ -101,4 +101,17 @@ public class CategoryListPage {
         page.waitForTimeout(500); // short wait for the rows to be redrawn
     }
 
+    public void clickDelete(String name) {
+        row(name).locator(".btn-delete").click();
+    }
+
+    public Locator confirmMessage() {
+        return page.locator("[data-testid='confirm-message']");
+    }
+
+    public void confirmDelete() {
+        page.locator("[data-testid='confirm-ok']").click();
+    }
+
+
 }
