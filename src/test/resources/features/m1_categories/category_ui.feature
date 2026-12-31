@@ -38,3 +38,16 @@ Feature: M1 Admin Category Management UI
       And Admin filters categories by parent "Indoor"
       Then only the categories "Ferns" and "Cacti" should be listed
 
+   @TC_UI_MD1_04
+    Scenario: Sort categories by parent
+      Given main category "Indoor" exists
+      And main category "Outdoor" exists
+      And sub-category "Ferns" exists under "Indoor"
+      And sub-category "Roses" exists under "Outdoor"
+      And Admin is logged into the Admin App
+      When Admin opens the full Category List
+      And Admin sorts categories by Parent
+      Then main categories should appear first, then sub-categories by parent name
+      When Admin sorts categories by Parent
+      Then main categories should appear last
+

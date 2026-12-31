@@ -35,6 +35,11 @@ public class CategoryListPage {
         return page.locator("#categories-body td.category-name").allTextContents();
     }
 
+    public List<String> parents() {
+        return page.locator("#categories-body td.category-parent").allTextContents()
+                .stream().map(String::trim).toList();
+    }
+
 
     public int editButtonCount() {
         return page.locator("#categories-body .btn-edit").count();
@@ -76,5 +81,13 @@ public class CategoryListPage {
     public void filterByParent(String parent) {
         reloadBy(() -> page.locator("[data-testid='category-parent-filter']")
                 .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parent)));
+    }
+
+    public void sortByParent() {
+        reloadBy(() -> page.locator("th[data-sort='parent'] button").click());
+    }
+    public void open(String query) {
+        page.navigate(ConfigManager.baseUrl() + "/admin/categories" + query);
+        rows().first().waitFor();
     }
 }

@@ -133,4 +133,33 @@ public class CategoryUiSteps {
                 list().names().stream().sorted().toList());
     }
 
+    // ===== TC_UI_MD1_04 =====
+    @When("Admin opens the full Category List")
+    public void openFullList() {
+        list().open("?size=100"); // all rows on one page
+    }
+
+    @When("Admin sorts categories by Parent")
+    public void sortByParent() {
+        list().sortByParent();
+    }
+
+    @Then("main categories should appear first, then sub-categories by parent name")
+    public void verifyAscending() {
+        List<String> parents = list().parents();
+        int mains = (int) parents.stream().filter("—"::equals).count();
+        assertTrue(parents.subList(0, mains).stream().allMatch("—"::equals), "Mains not first");
+        List<String> subs = parents.subList(mains, parents.size());
+        assertEquals(subs.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList(), subs);
+    }
+
+    @Then("main categories should appear last")
+    public void verifyMainsLast() {
+        List<String> parents = list().parents();
+        int mains = (int) parents.stream().filter("—"::equals).count();
+        assertTrue(parents.subList(parents.size() - mains, parents.size())
+                .stream().allMatch("—"::equals), "Mains not last");
+    }
+
+
 }
