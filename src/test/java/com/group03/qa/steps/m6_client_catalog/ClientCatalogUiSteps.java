@@ -196,6 +196,49 @@ public class ClientCatalogUiSteps {
         priceSortPlantNames.add(createSeedPlant("PriceHigh " + code, subCategoryId, p3, 10, token).path("name").asText());
     }
 
+    @Given("Client A has {int} purchases and Client B has {int} purchase, and Client A is logged into the Client App")
+    public void seedPurchasesForClientAAndClientBAndLoginA(int countA, int countB) throws InterruptedException {
+        String adminToken = ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(adminToken);
+
+        String[] credsA = registerFreshClient("ClientA");
+        String[] credsB = registerFreshClient("ClientB");
+        String tokenA = new AuthClient(ctx.api).loginClient(credsA[0], credsA[1]);
+        String tokenB = new AuthClient(ctx.api).loginClient(credsB[0], credsB[1]);
+
+        String code = UUID.randomUUID().toString().replace("-", "").substring(0, 5);
+        clientAPlantNames.clear();
+
+        for (int i = 1; i <= countA; i++) {
+            JsonNode plant = createSeedPlant("M6 PurA" + i + " " + code, subCategoryId, 10.00 + i, 10, adminToken);
+            clientAPlantNames.add(plant.path("name").asText());
+            APIResponse resp = catalogApi().createPurchase(plant.path("id").asLong(), 1, tokenA);
+            assertEquals(201, resp.status(), "Failed to create Client A purchase #" + i + ": " + resp.text());
+            long saleId = ClientCatalogApiClient.parseJson(resp).path("data").path("id").asLong();
+            ctx.addCleanup(() -> catalogApi().deleteAdminSale(saleId, adminToken));
+            if (i < countA) {
+                Thread.sleep(1050);
+            }
+        }
+
+        for (int i = 1; i <= countB; i++) {
+            JsonNode plant = createSeedPlant("M6 PurB" + i + " " + code, subCategoryId, 20.00, 10, adminToken);
+            this.clientBPlantName = plant.path("name").asText();
+            APIResponse resp = catalogApi().createPurchase(plant.path("id").asLong(), 1, tokenB);
+            assertEquals(201, resp.status(), "Failed to create Client B purchase: " + resp.text());
+            long saleId = ClientCatalogApiClient.parseJson(resp).path("data").path("id").asLong();
+            ctx.addCleanup(() -> catalogApi().deleteAdminSale(saleId, adminToken));
+        }
+
+        clientLoginPage().loginAs(credsA[0], credsA[1]);
+    }
+
+    @Given("a fresh Client with no purchases is logged into the Client App")
+    public void registerAndLoginFreshClientWithNoPurchases() {
+        String[] creds = registerFreshClient("EmptyClient");
+        clientLoginPage().loginAs(creds[0], creds[1]);
+    }
+
     @When("a Guest opens the Plant Catalog page")
     public void guestOpensPlantCatalog() {
         APIResponse apiResp = catalogApi().getPublicPlants();
@@ -286,6 +329,11 @@ public class ClientCatalogUiSteps {
     public void clientEntersQuantityAndConfirms(String quantity) {
         buyPlantPage().setQuantity(quantity);
         buyPlantPage().clickConfirmPurchase();
+    }
+
+    @When("the Client opens the My Purchases page")
+    public void clientOpensMyPurchasesPage() {
+        myPurchasesPage().open();
     }
 
     @Then("the catalog page 1 should display {int} plant cards sorted by Name ascending with icon, details link, category path, two-decimal price, stock badge, and Buy button")
@@ -551,6 +599,65 @@ public class ClientCatalogUiSteps {
         assertEquals(expectedMessage, buyPlantPage().getNotFoundMessage());
         assertTrue(buyPlantPage().isBackToCatalogButtonVisible(),
                 "Expected '" + expectedButtonLabel + "' button on Buy Plant not-found panel");
+    }
+
+    @Then("My Purchases should list only Client A's 3 purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and summary {string}")
+    public void verifyClientAMyPurchasesUi(String expectedSummary) {
+        assertEquals(List.of("Plant", "Quantity", "Unit Price", "Total Price", "Purchase Date"),
+                myPurchasesPage().getColumnHeaders());
+        assertTrue(myPurchasesPage().isMyPurchasesHighlightedInHeader(),
+                "Expected 'My Purchases' link to be highlighted in header");
+        assertFalse(myPurchasesPage().hasEditOrCancelActions(),
+                "Expected no Edit or Cancel actions on My Purchases table");
+
+        assertEquals(clientAPlantNames.size(), myPurchasesPage().getRowCount(),
+                "Expected only Client A's " + clientAPlantNames.size() + " purchases");
+
+        List<String> displayedPlants = myPurchasesPage().getPurchasePlantNames();
+        assertFalse(displayedPlants.contains(clientBPlantName),
+                "Client B's purchase '" + clientBPlantName + "' must NOT appear in Client A's My Purchases");
+
+        // Verify newest first order: PurA3, PurA2, PurA1
+        List<String> expectedNewestFirst = new ArrayList<>();
+        for (int i = clientAPlantNames.size() - 1; i >= 0; i--) {
+            expectedNewestFirst.add(clientAPlantNames.get(i));
+        }
+        assertEquals(expectedNewestFirst, displayedPlants,
+                "Expected Client A's purchases ordered newest first");
+
+        // Verify Plant links, 2-decimal prices, and Sri Lanka time formatting on every row
+        Locator rows = myPurchasesPage().purchaseRows();
+        List<String> dateTexts = myPurchasesPage().getPurchaseDateTexts();
+        List<String> isoTitles = myPurchasesPage().getPurchaseDateIsoTitles();
+        for (int i = 0; i < rows.count(); i++) {
+            Locator row = rows.nth(i);
+            assertTrue(myPurchasesPage().getRowPlantLinkHref(row).matches("^/client/plants/\\d+$"),
+                    "Expected Plant cell to link to /client/plants/{id}");
+            assertTrue(TWO_DECIMAL_PRICE.matcher(myPurchasesPage().getRowUnitPrice(row)).matches(),
+                    "Expected 2-decimal Unit Price");
+            assertTrue(TWO_DECIMAL_PRICE.matcher(myPurchasesPage().getRowTotalPrice(row)).matches(),
+                    "Expected 2-decimal Total Price");
+
+            Instant utcInstant = Instant.parse(isoTitles.get(i));
+            String expectedSriLankaDate = SL_DATE_FORMAT.format(utcInstant);
+            assertEquals(expectedSriLankaDate, dateTexts.get(i),
+                    "Expected Purchase Date in Sri Lanka time (UTC+05:30)");
+        }
+
+        assertEquals(expectedSummary, myPurchasesPage().getSummaryText(),
+                "Unexpected My Purchases summary line");
+    }
+
+    @Then("My Purchases should display {string} and a Browse plants button that opens the Plant Catalog")
+    public void verifyEmptyMyPurchasesAndBrowseButton(String expectedMessage) {
+        assertTrue(myPurchasesPage().isEmptyStateVisible(), "Expected empty purchases state to be visible");
+        assertEquals(expectedMessage, myPurchasesPage().getEmptyStateMessage());
+        assertTrue(myPurchasesPage().isBrowsePlantsButtonVisible(), "Expected 'Browse plants' button");
+
+        myPurchasesPage().clickBrowsePlants();
+        catalogPage().waitForCatalogLoaded();
+        assertTrue(catalogPage().currentUrl().contains("/client/plants"),
+                "Expected 'Browse plants' button to open Plant Catalog");
     }
 
     private String[] registerFreshClient(String label) {
