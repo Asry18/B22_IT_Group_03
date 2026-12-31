@@ -42,6 +42,12 @@ public class CategoryApiClient {
         return api.delete(PATH + "/" + id, auth(token));
     }
 
+
+    public APIResponse list(int page, int size, String token) {
+        return api.get(PATH, auth(token)
+                .setQueryParam("page", page)
+                .setQueryParam("size", size));
+    }
     public static JsonNode json(APIResponse response) {
         try {
             return MAPPER.readTree(response.text());

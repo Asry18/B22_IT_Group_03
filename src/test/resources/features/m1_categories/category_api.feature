@@ -26,3 +26,54 @@ Feature: M1 Admin Category Management API
     Then the API response status should be 201
     And the API response should have success true and message "Category created successfully"
     And the created category should be a sub-category named "Ferns" under "Indoor"
+
+      # TC_API_MD1_03 : empty name
+      @TC_API_MD1_03
+      Scenario: Empty category name is rejected
+        When I create a main category named "" via API
+        Then the API response status should be 400
+        And the API response should have success false and message "Validation failed"
+        And the API response field error for "name" should be "Category name is required"
+        And no new category should be created
+
+         # TC_API_MD1_04 : 2 characters (below minimum)
+         @TC_API_MD1_04
+         Scenario: 2-character category name is rejected
+            When I create a main category named "Ab" via API
+            Then the API response status should be 400
+            And the API response should have success false and message "Validation failed"
+            And the API response field error for "name" should be "Category name must be between 3 and 10 characters"
+            And no new category should be created
+
+
+      # TC_API_MD1_05 : 11 characters (above maximum)
+      @TC_API_MD1_05
+      Scenario: 11-character category name is rejected
+        When I create a main category named "Flowering12" via API
+        Then the API response status should be 400
+        And the API response should have success false and message "Validation failed"
+        And the API response field error for "name" should be "Category name must be between 3 and 10 characters"
+        And no new category should be created
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
