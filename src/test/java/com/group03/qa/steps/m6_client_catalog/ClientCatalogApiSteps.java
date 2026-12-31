@@ -150,6 +150,18 @@ public class ClientCatalogApiSteps {
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
+    @When("a Guest requests public plant details for the seeded M6 plant")
+    public void guestRequestsSeededPlantDetails() {
+        ctx.lastResponse = catalogApi().getPublicPlantById(seededPlantId);
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("a Guest requests public plant details for unknown plant ID {long}")
+    public void guestRequestsUnknownPlantDetails(long unknownId) {
+        ctx.lastResponse = catalogApi().getPublicPlantById(unknownId);
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
     @Then("the public catalog response should include the matching plant and exclude the non-matching plant")
     public void verifyMatchingIncludedAndNonMatchingExcluded() {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");
@@ -230,6 +242,25 @@ public class ClientCatalogApiSteps {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");
         assertTrue(content.isArray() && !content.isEmpty(),
                 "Expected non-empty data.content array when invalid token is ignored on public catalog");
+    }
+
+    @Then("the plant details response should match the seeded M6 plant with price {bigdecimal}, stockStatus {string}, stockLabel {string}, hidden availableQuantity, and canBuy {word}")
+    public void verifyPlantDetailsResponse(BigDecimal expectedPrice,
+                                           String expectedStatus,
+                                           String expectedLabel,
+                                           String expectedCanBuy) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertEquals(seededPlantId, data.path("id").asLong());
+        assertEquals(seededPlantName, data.path("name").asText());
+        assertEquals(seededCategoryPath, data.path("categoryPath").asText());
+        assertEquals(0, expectedPrice.compareTo(data.path("price").decimalValue()),
+                "Expected price " + expectedPrice + " but got " + data.path("price"));
+        assertEquals(expectedStatus, data.path("stockStatus").asText());
+        assertEquals(expectedLabel, data.path("stockLabel").asText());
+        JsonNode qtyNode = data.path("availableQuantity");
+        assertTrue(qtyNode.isMissingNode() || qtyNode.isNull(),
+                "Expected availableQuantity to be null/hidden, got: " + qtyNode);
+        assertEquals(Boolean.parseBoolean(expectedCanBuy), data.path("canBuy").asBoolean());
     }
 
     private String registerAndLoginFreshClient(String label) {

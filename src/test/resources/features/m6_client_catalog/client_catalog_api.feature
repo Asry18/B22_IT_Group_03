@@ -34,3 +34,17 @@ Feature: M6 Client Plant Catalog and Purchase API
     And the API response should have success true and message "Plants retrieved successfully"
     And the public catalog response should return normal catalog data
 
+  @TC_API_MD6_05
+  Scenario: Guest views details of an existing plant with category path, 2-decimal price, and stock status
+    Given a seeded M6 plant exists with prefix "Boston Fern" price 15.00 and stock quantity 10
+    When a Guest requests public plant details for the seeded M6 plant
+    Then the API response status should be 200
+    And the API response should have success true and message "Plant retrieved successfully"
+    And the plant details response should match the seeded M6 plant with price 15.00, stockStatus "IN_STOCK", stockLabel "In Stock", hidden availableQuantity, and canBuy true
+
+  @TC_API_MD6_06
+  Scenario: Public plant details API returns 404 when the plant ID does not exist
+    When a Guest requests public plant details for unknown plant ID 99999
+    Then the API response status should be 404
+    And the API response should have success false and message "Plant not found"
+
