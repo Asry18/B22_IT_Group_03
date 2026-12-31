@@ -36,3 +36,28 @@ Feature: M4 Admin User Management and Dashboard API
     Then the M4 API response status should be 200
     And the dashboard "plants.total" should have increased by 4
     And the dashboard "plants.lowStock" should have increased by 2
+
+  @smoke @TC_API_MD4_05
+  Scenario: User list without parameters returns Client accounts only, newest first, 10 per page
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin requests the user list via API with query ""
+    Then the M4 API response status should be 200
+    And the M4 API response should have success true and message "Users retrieved successfully"
+    And the M4 user list should include both M4 test clients and not the "admin" account
+    And every M4 listed user should be a CLIENT with all fields and a UTC registeredAt
+    And the M4 user list should be page 1 of size 10 sorted newest registered first
+
+  @TC_API_MD4_06
+  Scenario: User search is a partial, case-insensitive match
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin searches users via API with the upper-case partial name of the Active client
+    Then the M4 API response status should be 200
+    And the M4 user list should contain only the Active M4 client
+
+  @TC_API_MD4_07
+  Scenario: status=INACTIVE returns only Inactive Client users
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin requests the user list via API with query "status=INACTIVE&size=100"
+    Then the M4 API response status should be 200
+    And every M4 listed user should have status "INACTIVE"
+    And the M4 user list should include the Inactive M4 client but not the Active M4 client
