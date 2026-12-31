@@ -193,6 +193,12 @@ public class PlantCatalogPage {
         return hasOrangeClass && "rgb(253, 126, 20)".equals(bgColor);
     }
 
+    public boolean isStockBadgeRed(Locator card) {
+        Locator badge = card.locator(".stock-badge");
+        String classAttr = badge.getAttribute("class");
+        return classAttr != null && classAttr.contains("text-bg-danger");
+    }
+
     public boolean isBuyButtonVisible(Locator card) {
         return card.locator("button.btn-buy").isVisible();
     }

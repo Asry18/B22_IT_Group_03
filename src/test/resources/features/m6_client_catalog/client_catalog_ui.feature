@@ -116,3 +116,9 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     Given a fresh Client with no purchases is logged into the Client App
     When the Client opens the My Purchases page
     Then My Purchases should display "You have not made any purchases yet." and a Browse plants button that opens the Plant Catalog
+
+  @TC_UI_MD6_16 @known-bug @BUG_M6_005
+  Scenario: Out-of-stock plant displays red Out of Stock badge and disabled Buy button in the catalog
+    Given a catalog test plant exists with prefix "AAA OOS" price 10.00 and stock quantity 0
+    When a Guest opens the Plant Catalog page
+    Then the catalog test plant should show a red "Out of Stock" stock badge and a disabled Buy button

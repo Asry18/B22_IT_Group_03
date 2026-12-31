@@ -411,6 +411,22 @@ public class ClientCatalogUiSteps {
                 "Expected Buy button to be enabled for '" + seededPlantName + "'");
     }
 
+    @Then("the catalog test plant should show a red {string} stock badge and a disabled Buy button")
+    public void verifyOutOfStockCatalogBadgeAndDisabledBuyButton(String expectedBadgeText) {
+        assertTrue(catalogPage().findPlantInCatalog(seededPlantName),
+                "Seeded plant '" + seededPlantName + "' was not found in the Plant Catalog");
+
+        Locator card = catalogPage().cardForPlant(seededPlantName).first();
+        assertAll("Out-of-stock plant card on Plant Catalog (BUG_M6_005)",
+                () -> assertEquals(expectedBadgeText, catalogPage().getStockBadgeText(card),
+                        "BUG_M6_005: Expected '" + expectedBadgeText + "' badge text for 0-stock plant"),
+                () -> assertTrue(catalogPage().isStockBadgeRed(card),
+                        "BUG_M6_005: Expected red stock badge (text-bg-danger) for 0-stock plant"),
+                () -> assertFalse(catalogPage().isBuyButtonEnabled(card),
+                        "BUG_M6_005: Expected Buy button to be disabled for 0-stock plant")
+        );
+    }
+
     @Then("the catalog category dropdown should start with {string} and group the first main category with its sub-categories")
     public void verifyCategoryDropdownGrouping(String expectedFirstOption) {
         assertEquals(expectedFirstOption, catalogPage().getFirstCategoryOptionText());
