@@ -141,6 +141,27 @@ Feature: M1 Admin Category Management UI
       And the category "Temp" should not be listed
 
 
+     # TC_UI_MD1_14 : delete is blocked
+      @TC_UI_MD1_14
+      Scenario: Category with a sub-category cannot be deleted
+        Given main category "Shrubs" exists
+        And sub-category "Roses" exists under "Shrubs"
+        And category "Shrubs" has exactly 1 sub-categories
+        And Admin is logged into the Admin App
+        When Admin opens the Category List page
+        And Admin clicks Delete on the category "Shrubs"
+        Then a delete confirmation for "Shrubs" should be displayed
+        When Admin confirms the category deletion
+        Then the category list should show the message "Category cannot be deleted because it has 1 sub-category."
+        And the category "Shrubs" should be listed
+
+      # TC_UI_MD1_15 : guest is redirected (no login step here)
+      @TC_UI_MD1_15
+      Scenario: Guest cannot open the category list
+        When a guest opens the Category List page
+        Then the guest should be redirected to the Admin login page
+
+
 
 
 

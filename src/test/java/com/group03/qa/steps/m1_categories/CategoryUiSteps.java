@@ -278,6 +278,18 @@ public class CategoryUiSteps {
         list().confirmDelete();
     }
 
+    // ===== TC_UI_MD1_15 =====
+    @When("a guest opens the Category List page")
+    public void guestOpensList() {
+        list().navigate("");
+    }
+
+    @Then("the guest should be redirected to the Admin login page")
+    public void verifyRedirect() {
+        ctx.page.waitForURL("**/admin/login");
+        assertEquals(0, ctx.page.locator("[data-testid='categories-table']").count());
+    }
+
 
 
     private int countCategories() {

@@ -113,5 +113,9 @@ public class CategoryListPage {
         page.locator("[data-testid='confirm-ok']").click();
     }
 
+    public void navigate(String query) {
+        page.navigate(ConfigManager.baseUrl() + "/admin/categories" + query);
+    }
+
 
 }
