@@ -51,3 +51,23 @@ Feature: M1 Admin Category Management UI
       When Admin sorts categories by Parent
       Then main categories should appear last
 
+
+  @TC_UI_MD1_05
+   Scenario: Add a main category
+     Given no main category named "Succulent" exists
+     And Admin is logged into the Admin App
+     When Admin opens the Category List page
+     And Admin clicks Add Category
+     And Admin saves a category named "Succulent" with no parent
+     Then the category list should show the message "Category created successfully"
+     And "Succulent" should be listed as a main category
+
+       @TC_UI_MD1_06
+       Scenario: Parent dropdown lists only main categories
+         Given main category "Indoor" exists
+         And sub-category "Ferns" exists under "Indoor"
+         And Admin is logged into the Admin App
+         When Admin opens the Add Category page
+         Then the parent dropdown should include "Indoor" but not "Ferns"
+
+

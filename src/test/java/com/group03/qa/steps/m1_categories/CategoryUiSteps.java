@@ -9,6 +9,8 @@ import com.microsoft.playwright.APIResponse;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.group03.qa.pages.m1_categories.CategoryFormPage;
 
 import java.util.List;
 
@@ -34,6 +36,9 @@ public class CategoryUiSteps {
 
     private CategoryApiClient categoryApi() {
         return new CategoryApiClient(ctx.api);
+    }
+    private CategoryFormPage form() {
+        return new CategoryFormPage(ctx.page);
     }
 
 
@@ -95,11 +100,6 @@ public class CategoryUiSteps {
                 "Page 2 does not continue from page 1");
     }
 
-    private int countCategories() {
-        APIResponse response = categoryApi().list(1, 1, ctx.adminToken);
-        assertEquals(200, response.status(), response.text());
-        return CategoryApiClient.json(response).path("data").path("totalElements").asInt();
-    }
 
     @When("Admin searches categories for {string}")
     public void search(String term) {
@@ -159,6 +159,74 @@ public class CategoryUiSteps {
         int mains = (int) parents.stream().filter("—"::equals).count();
         assertTrue(parents.subList(parents.size() - mains, parents.size())
                 .stream().allMatch("—"::equals), "Mains not last");
+    }
+
+    // ===== TC_UI_MD1_05 to 10 =====
+    @When("Admin clicks Add Category")
+    public void clickAdd() {
+        list().addButton().click();
+        ctx.page.waitForURL("**/admin/categories/add");
+    }
+
+    @When("Admin opens the Add Category page")
+    public void openAdd() {
+        form().openAdd();
+    }
+
+    @When("Admin saves a category named {string} with no parent")
+    public void saveMain(String name) {
+        // remove whatever this test creates
+        if (name.trim().length() >= 3) {
+            deleteAfterScenario(name.trim());
+        }
+        form().fill(name, null);
+        form().save();
+    }
+
+    @When("Admin saves a category named {string} with parent {string}")
+    public void saveSub(String name, String parent) {
+        form().fill(name, parent);
+        form().save();
+    }
+
+    // TC_UI_MD1_05, 09, 11, 13, 14
+    @Then("the category list should show the message {string}")
+    public void verifyMessage(String message) {
+        ctx.page.waitForURL(url -> url.contains("/admin/categories")
+                && !url.contains("/add") && !url.contains("/edit"));
+        assertEquals(message, list().alertText());
+    }
+
+    // TC_UI_MD1_05, 09, 11
+    @Then("{string} should be listed as a main category")
+    public void verifyMainListed(String name) {
+        list().search(name);
+        assertEquals(1, list().row(name).count(), name + " not listed");
+        assertTrue(list().names().contains(name), "Name has extra spaces or is wrong");
+        assertEquals("—", list().row(name).locator(".category-parent").innerText().trim());
+    }
+    // TC_UI_MD1_0
+    @Then("the parent dropdown should include {string} but not {string}")
+    public void verifyDropdown(String included, String excluded) {
+        assertTrue(form().parentOptions().contains(included));
+        assertFalse(form().parentOptions().contains(excluded));
+    }
+
+    private int countCategories() {
+        APIResponse response = categoryApi().list(1, 1, ctx.adminToken);
+        assertEquals(200, response.status(), response.text());
+        return CategoryApiClient.json(response).path("data").path("totalElements").asInt();
+    }
+
+    private void deleteAfterScenario(String name) {
+        ctx.addCleanup(() -> {
+            APIResponse response = categoryApi().search(name, ctx.adminToken);
+            for (JsonNode item : CategoryApiClient.json(response).path("data").path("content")) {
+                if (item.path("name").asText().equalsIgnoreCase(name) && item.path("parentId").isNull()) {
+                    categoryApi().delete(item.path("id").asLong(), ctx.adminToken);
+                }
+            }
+        });
     }
 
 

@@ -67,11 +67,6 @@ public class CategoryListPage {
         reloadBy(() -> page.locator("[data-testid='category-search-button']").click());
     }
 
-    private void reloadBy(Runnable action) {
-        page.waitForResponse(r -> r.url().contains("/api/admin/categories?"), action);
-        page.waitForTimeout(500); // short wait for the rows to be redrawn
-    }
-
     public Locator row(String name) {
         return rows().filter(new Locator.FilterOptions().setHas(
                 page.locator("td.category-name")
@@ -90,4 +85,20 @@ public class CategoryListPage {
         page.navigate(ConfigManager.baseUrl() + "/admin/categories" + query);
         rows().first().waitFor();
     }
+
+    public Locator addButton() {
+        return page.locator("[data-testid='add-category']");
+    }
+
+    public String alertText() {
+        Locator alert = page.locator("[data-testid='page-alert'] .alert-text");
+        alert.waitFor();
+        return alert.innerText().trim();
+    }
+
+    private void reloadBy(Runnable action) {
+        page.waitForResponse(r -> r.url().contains("/api/admin/categories?"), action);
+        page.waitForTimeout(500); // short wait for the rows to be redrawn
+    }
+
 }
