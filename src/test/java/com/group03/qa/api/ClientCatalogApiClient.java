@@ -71,7 +71,7 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * POST /api/client/public/auth/register (Guest - registers a new Client account).
+     * POST /api/client/public/auth/register (simulates Client web app registration with X-Requested-With header).
      */
     public APIResponse registerClient(String fullName, String email, String username, String password) {
         Map<String, Object> body = new HashMap<>();
@@ -80,7 +80,12 @@ public class ClientCatalogApiClient {
         body.put("username", username);
         body.put("password", password);
         body.put("confirmPassword", password);
-        return api.post("/api/client/public/auth/register", RequestOptions.create().setData(body));
+        return api.post(
+                "/api/client/public/auth/register",
+                RequestOptions.create()
+                        .setHeader("X-Requested-With", "XMLHttpRequest")
+                        .setData(body)
+        );
     }
 
     /**

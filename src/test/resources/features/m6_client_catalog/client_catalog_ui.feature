@@ -109,7 +109,7 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     When the Client opens the My Purchases page
     Then My Purchases should list only Client A's purchases newest first in Sri Lanka time with valid columns, header highlight, no Edit or Cancel actions, and valid summary
 
-  @TC_UI_MD6_15 @known-bug @BUG_M6_002 @BUG_M5_001
+  @TC_UI_MD6_15 @known-bug @BUG_M6_002
   Scenario: My Purchases shows empty state message and Browse plants button for a Client with no purchases
     Given a fresh Client with no purchases is logged into the Client App
     When the Client opens the My Purchases page

@@ -625,12 +625,14 @@ public class ClientCatalogUiSteps {
 
         List<String> displayedPlants = myPurchasesPage().getPurchasePlantNames();
 
-        // Verify Client A's 3 new purchases appear in newest-first order: PurA3 -> PurA2 -> PurA1
+        // Verify Client A's 3 new purchases appear in newest-first order: PurA3 ->
+        // PurA2 -> PurA1
         List<Integer> clientAIndices = new ArrayList<>();
         for (int i = clientAPlantNames.size() - 1; i >= 0; i--) {
             String expectedPlant = clientAPlantNames.get(i);
             int idx = displayedPlants.indexOf(expectedPlant);
-            assertTrue(idx >= 0, "Expected Client A purchase '" + expectedPlant + "' in My Purchases: " + displayedPlants);
+            assertTrue(idx >= 0,
+                    "Expected Client A purchase '" + expectedPlant + "' in My Purchases: " + displayedPlants);
             clientAIndices.add(idx);
         }
         for (int i = 1; i < clientAIndices.size(); i++) {
@@ -654,7 +656,8 @@ public class ClientCatalogUiSteps {
         assertTrue(summary.matches("^Showing 1\u2013\\d+ of \\d+ purchases$"),
                 "Unexpected My Purchases summary format: " + summary);
 
-        // Check both BUG_M6_002 (client isolation) and BUG_M6_003 (Sri Lanka time) together so both defects report clearly
+        // Check both BUG_M6_002 (client isolation) and BUG_M6_003 (Sri Lanka time)
+        // together so both defects report clearly
         List<String> dateTexts = myPurchasesPage().getPurchaseDateTexts();
         List<String> isoTitles = myPurchasesPage().getPurchaseDateIsoTitles();
         int firstRowIdx = clientAIndices.get(0);
@@ -664,10 +667,10 @@ public class ClientCatalogUiSteps {
 
         assertAll("My Purchases data isolation (BUG_M6_002) and Sri Lanka time (BUG_M6_003)",
                 () -> assertFalse(displayedPlants.contains(clientBPlantName),
-                        "BUG_M6_002: Client B's purchase '" + clientBPlantName + "' leaked into Client A's My Purchases: " + displayedPlants),
+                        "BUG_M6_002: Client B's purchase '" + clientBPlantName
+                                + "' leaked into Client A's My Purchases: " + displayedPlants),
                 () -> assertEquals(expectedSriLankaDate, actualDateText,
-                        "BUG_M6_003: Expected Purchase Date in Sri Lanka time (UTC+05:30)")
-        );
+                        "BUG_M6_003: Expected Purchase Date in Sri Lanka time (UTC+05:30)"));
     }
 
     private String loginSecondClientOrRegister() {
@@ -683,7 +686,10 @@ public class ClientCatalogUiSteps {
 
     @Then("My Purchases should display {string} and a Browse plants button that opens the Plant Catalog")
     public void verifyEmptyMyPurchasesAndBrowseButton(String expectedMessage) {
-        assertTrue(myPurchasesPage().isEmptyStateVisible(), "Expected empty purchases state to be visible");
+        assertTrue(myPurchasesPage().isEmptyStateVisible(),
+                "BUG_M6_002: Expected empty purchases state '" + expectedMessage
+                        + "' for a 0-purchase Client, but found " + myPurchasesPage().getRowCount()
+                        + " leaked purchase row(s): " + myPurchasesPage().getPurchasePlantNames());
         assertEquals(expectedMessage, myPurchasesPage().getEmptyStateMessage());
         assertTrue(myPurchasesPage().isBrowsePlantsButtonVisible(), "Expected 'Browse plants' button");
 
