@@ -108,4 +108,21 @@ Feature: M1 Admin Category Management UI
     And there should be only one "Ferns" under "Indoor"
 
 
+    # TC_UI_MD1_11 : rename
+     @TC_UI_MD1_11
+     Scenario: Rename a category
+       Given no main category named "Outdoor" exists
+       And main category "Outdoor" exists
+       And main category "Indoor" exists
+       And no main category named "Garden" exists
+       And Admin is logged into the Admin App
+       When Admin opens the Category List page
+       And Admin renames the category "Outdoor" to "Garden"
+       Then the category list should show the message "Category updated successfully"
+       And "Garden" should be listed as a main category
+       And the category "Outdoor" should not be listed
+
+
+
+
 

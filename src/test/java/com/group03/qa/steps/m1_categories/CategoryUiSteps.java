@@ -231,6 +231,23 @@ public class CategoryUiSteps {
         assertEquals(1, count);
     }
 
+    // ===== TC_UI_MD1_11 =====
+    @When("Admin renames the category {string} to {string}")
+    public void rename(String oldName, String newName) {
+        list().search(oldName);
+        list().row(oldName).locator(".btn-edit").click();
+        ctx.page.waitForURL("**/admin/categories/edit/**");
+        form().fill(newName, null);
+        form().save();
+    }
+
+    // TC_UI_MD1_11, 13
+    @Then("the category {string} should not be listed")
+    public void verifyNotListed(String name) {
+        list().search(name);
+        assertEquals(0, list().row(name).count(), name + " is still listed");
+    }
+
 
     private int countCategories() {
         APIResponse response = categoryApi().list(1, 1, ctx.adminToken);
