@@ -1,40 +1,56 @@
 package com.group03.qa.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.options.RequestOptions;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
+/** HTTP calls for the Admin Category APIs. No assertions here. */
 public class CategoryApiClient {
 
-    private static final String BASE = "/api/admin/categories";
+    private static final String PATH = "/api/admin/categories";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
     private final APIRequestContext api;
 
     public CategoryApiClient(APIRequestContext api) {
         this.api = api;
     }
 
+    // POST /api/admin/categories
     public APIResponse create(String name, Long parentId, String token) {
-        return api.post(BASE, auth(token).setData(body(name, parentId)));
+        // HashMap, because Map.of() does not allow a null parentId
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        return api.post(PATH, auth(token).setData(body));
     }
 
-    public APIResponse update(long id, String name, Long parentId, String token) {
-        return api.put(BASE + "/" + id, auth(token).setData(body(name, parentId)));
+    // GET /api/admin/categories?search=...
+    public APIResponse search(String name, String token) {
+        return api.get(PATH, auth(token)
+                .setQueryParam("search", name)
+                .setQueryParam("size", 100));
     }
 
-    public APIResponse get(long id, String token) {
-        return api.get(BASE + "/" + id, auth(token));
+    // DELETE /api/admin/categories/{id}
+    public APIResponse delete(long id, String token) {
+        return api.delete(PATH + "/" + id, auth(token));
     }
-    private static RequestOptions auth(String token) {
-        RequestOptions options = RequestOptions.create();
-        if (token != null) {
-            options.setHeader("Authorization", "Bearer " + token);
+
+    public static JsonNode json(APIResponse response) {
+        try {
+            return MAPPER.readTree(response.text());
+        } catch (IOException e) {
+            throw new IllegalStateException("Response is not JSON: " + response.text(), e);
         }
-        return options;
+    }
+
+    private RequestOptions auth(String token) {
+        return RequestOptions.create().setHeader("Authorization", "Bearer " + token);
     }
 }
