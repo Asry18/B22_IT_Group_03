@@ -11,18 +11,22 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cucumber Step Definitions for Module M6 Client Plant Catalog API tests.
+ * Cucumber Step Definitions for Module M6 Client Plant Catalog & Purchase API tests.
  */
 public class ClientCatalogApiSteps {
 
@@ -37,6 +41,14 @@ public class ClientCatalogApiSteps {
 
     private String matchingPlantName;
     private String nonMatchingPlantName;
+
+    private long seededPlantId;
+    private String seededPlantName;
+    private String seededCategoryPath;
+
+    private String clientAToken;
+    private final List<Long> clientAPurchaseIds = new ArrayList<>();
+    private final List<Long> clientBPurchaseIds = new ArrayList<>();
 
     public ClientCatalogApiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -64,14 +76,22 @@ public class ClientCatalogApiSteps {
         return ctx.adminToken;
     }
 
+    private String ensureClientToken() {
+        if (ctx.clientToken == null) {
+            ctx.clientToken = new AuthClient(ctx.api)
+                    .loginClient(ConfigManager.clientUser(), ConfigManager.clientPass());
+        }
+        return ctx.clientToken;
+    }
+
     @Given("a matching plant with prefix {string} and a non-matching plant with prefix {string} exist in the catalog")
     public void seedMatchingAndNonMatchingPlants(String matchingPrefix, String nonMatchingPrefix) {
         String token = ensureAdminToken();
         long subCategoryId = plantApi().getFirstSubCategoryId(token);
         String suffix = String.valueOf(System.currentTimeMillis() % 100000);
 
-        this.matchingPlantName = createSeedPlant(matchingPrefix + " " + suffix, subCategoryId, 12.50, 10, token);
-        this.nonMatchingPlantName = createSeedPlant(nonMatchingPrefix + " " + suffix, subCategoryId, 8.00, 10, token);
+        this.matchingPlantName = createSeedPlant(matchingPrefix + " " + suffix, subCategoryId, 12.50, 10, token).path("name").asText();
+        this.nonMatchingPlantName = createSeedPlant(nonMatchingPrefix + " " + suffix, subCategoryId, 8.00, 10, token).path("name").asText();
     }
 
     @Given("at least {int} plants exist in the catalog")
@@ -95,15 +115,38 @@ public class ClientCatalogApiSteps {
         }
     }
 
+    @Given("a seeded M6 plant exists with prefix {string} price {double} and stock quantity {int}")
+    public void seedSingleM6Plant(String prefix, double price, int quantity) {
+        String token = ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(token);
+        String suffix = String.valueOf(System.currentTimeMillis() % 100000);
+        JsonNode created = createSeedPlant(prefix + " " + suffix, subCategoryId, price, quantity, token);
+        this.seededPlantId = created.path("id").asLong();
+        this.seededPlantName = created.path("name").asText();
+        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > " + created.path("categoryName").asText();
+    }
+
     @When("a Guest searches the public plant catalog with query {string}")
     public void guestSearchesPublicCatalog(String query) {
         ctx.lastResponse = catalogApi().searchPublicPlants(query);
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
+    @When("a Guest searches the public plant catalog for the seeded M6 plant")
+    public void guestSearchesSeededM6Plant() {
+        ctx.lastResponse = catalogApi().searchPublicPlants(seededPlantName);
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
     @When("a Guest requests the public plant catalog with default parameters")
     public void guestRequestsPublicCatalogDefault() {
         ctx.lastResponse = catalogApi().getPublicPlants();
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("a request is sent to the public plant catalog with invalid token {string}")
+    public void requestPublicCatalogWithInvalidToken(String invalidToken) {
+        ctx.lastResponse = catalogApi().getPublicPlantsWithToken(invalidToken);
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
@@ -159,6 +202,57 @@ public class ClientCatalogApiSteps {
         assertNoForbiddenFields(data, "data");
     }
 
+    @Then("the searched plant should show stockStatus {string}, stockLabel {string}, canBuy {word}, and hidden availableQuantity")
+    public void verifySearchedPlantInStockWithoutExactQuantity(String expectedStatus,
+                                                               String expectedLabel,
+                                                               String expectedCanBuy) {
+        JsonNode content = ctx.lastResponseJson.path("data").path("content");
+        assertTrue(content.isArray(), "Expected data.content array");
+
+        JsonNode matched = null;
+        for (JsonNode item : content) {
+            if (seededPlantName.equals(item.path("name").asText())) {
+                matched = item;
+                break;
+            }
+        }
+        assertNotNull(matched, "Seeded plant '" + seededPlantName + "' not found in search results");
+        assertEquals(expectedStatus, matched.path("stockStatus").asText());
+        assertEquals(expectedLabel, matched.path("stockLabel").asText());
+        assertEquals(Boolean.parseBoolean(expectedCanBuy), matched.path("canBuy").asBoolean());
+        JsonNode qtyNode = matched.path("availableQuantity");
+        assertTrue(qtyNode.isMissingNode() || qtyNode.isNull(),
+                "Expected availableQuantity to be null/hidden for stock >= 5, but got: " + qtyNode);
+    }
+
+    @Then("the public catalog response should return normal catalog data")
+    public void verifyNormalCatalogDataReturned() {
+        JsonNode content = ctx.lastResponseJson.path("data").path("content");
+        assertTrue(content.isArray() && !content.isEmpty(),
+                "Expected non-empty data.content array when invalid token is ignored on public catalog");
+    }
+
+    private String registerAndLoginFreshClient(String label) {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        String username = "m6_" + suffix;
+        String email = "m6_" + suffix + "@example.com";
+        String password = "User@1234";
+
+        APIResponse regResp = catalogApi().registerClient("QA " + label, email, username, password);
+        assertEquals(201, regResp.status(), "Failed to register fresh " + label + ": " + regResp.text());
+        return new AuthClient(ctx.api).loginClient(username, password);
+    }
+
+    private void registerSaleCleanupIfCreated(APIResponse resp, JsonNode json) {
+        if (resp.status() == 201) {
+            long saleId = json.path("data").path("id").asLong(-1);
+            if (saleId > 0) {
+                String adminToken = ensureAdminToken();
+                ctx.addCleanup(() -> catalogApi().deleteAdminSale(saleId, adminToken));
+            }
+        }
+    }
+
     private void assertNoForbiddenFields(JsonNode node, String path) {
         if (node.isObject()) {
             node.fieldNames().forEachRemaining(field -> {
@@ -173,7 +267,7 @@ public class ClientCatalogApiSteps {
         }
     }
 
-    private String createSeedPlant(String rawName, long subCategoryId, double price, int quantity, String token) {
+    private JsonNode createSeedPlant(String rawName, long subCategoryId, double price, int quantity, String token) {
         String name = rawName.length() > 25 ? rawName.substring(0, 25).trim() : rawName.trim();
         Map<String, Object> payload = new HashMap<>();
         payload.put("name", name);
@@ -183,8 +277,9 @@ public class ClientCatalogApiSteps {
 
         APIResponse resp = plantApi().createPlant(payload, token);
         assertEquals(201, resp.status(), "Failed to seed plant '" + name + "': " + resp.text());
-        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        JsonNode data = PlantApiClient.parseJson(resp).path("data");
+        long id = data.path("id").asLong();
         ctx.addCleanup(() -> plantApi().deletePlant(id, token));
-        return name;
+        return data;
     }
 }

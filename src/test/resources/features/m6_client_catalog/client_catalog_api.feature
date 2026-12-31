@@ -1,5 +1,5 @@
 @m6 @api
-Feature: M6 Client Plant Catalog API
+Feature: M6 Client Plant Catalog and Purchase API
 
   @smoke @TC_API_MD6_01
   Scenario: Guest searches the public catalog using a partial case-insensitive plant name
@@ -17,3 +17,20 @@ Feature: M6 Client Plant Catalog API
     And the API response should have success true and message "Plants retrieved successfully"
     And the public catalog response should contain 12 plants sorted by name ascending on page 1 of size 12 with at least 13 total plants and at least 2 total pages
     And the public catalog response should contain no client-specific data
+
+  @TC_API_MD6_03
+  Scenario: Public catalog shows only In Stock status without revealing exact quantity when stock is 5
+    Given a seeded M6 plant exists with prefix "Aloe Stock" price 12.50 and stock quantity 5
+    When a Guest searches the public plant catalog for the seeded M6 plant
+    Then the API response status should be 200
+    And the API response should have success true and message "Plants retrieved successfully"
+    And the searched plant should show stockStatus "IN_STOCK", stockLabel "In Stock", canBuy true, and hidden availableQuantity
+
+  @TC_API_MD6_04
+  Scenario: Public catalog ignores an invalid bearer token and handles the request as a Guest
+    Given at least 1 plants exist in the catalog
+    When a request is sent to the public plant catalog with invalid token "invalid.token.value"
+    Then the API response status should be 200
+    And the API response should have success true and message "Plants retrieved successfully"
+    And the public catalog response should return normal catalog data
+
