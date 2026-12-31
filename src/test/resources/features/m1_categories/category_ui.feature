@@ -27,3 +27,14 @@ Feature: M1 Admin Category Management UI
       Then every listed category name should contain "INDO"
       And the category "Indoor" should be listed
 
+  @TC_UI_MD1_03
+    Scenario: Filter categories by parent
+      Given main category "Indoor" exists
+      And sub-category "Ferns" exists under "Indoor"
+      And sub-category "Cacti" exists under "Indoor"
+      And category "Indoor" has exactly 2 sub-categories
+      And Admin is logged into the Admin App
+      When Admin opens the Category List page
+      And Admin filters categories by parent "Indoor"
+      Then only the categories "Ferns" and "Cacti" should be listed
+

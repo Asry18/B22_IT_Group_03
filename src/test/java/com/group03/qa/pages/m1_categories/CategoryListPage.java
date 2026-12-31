@@ -72,4 +72,9 @@ public class CategoryListPage {
                 page.locator("td.category-name")
                         .getByText(name, new Locator.GetByTextOptions().setExact(true))));
     }
+
+    public void filterByParent(String parent) {
+        reloadBy(() -> page.locator("[data-testid='category-parent-filter']")
+                .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parent)));
+    }
 }

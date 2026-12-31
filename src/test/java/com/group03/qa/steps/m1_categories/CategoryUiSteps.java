@@ -120,4 +120,17 @@ public class CategoryUiSteps {
         assertEquals(1, list().row(name).count(), name + " not listed");
     }
 
+
+    //===== TC_UI_MD1_03 =====
+    @When("Admin filters categories by parent {string}")
+    public void filterByParent(String parent) {
+        list().filterByParent(parent);
+    }
+
+    @Then("only the categories {string} and {string} should be listed")
+    public void verifyOnly(String first, String second) {
+        assertEquals(List.of(first, second).stream().sorted().toList(),
+                list().names().stream().sorted().toList());
+    }
+
 }
