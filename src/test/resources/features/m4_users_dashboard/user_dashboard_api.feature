@@ -82,3 +82,43 @@ Feature: M4 Admin User Management and Dashboard API
     Then the M4 API response status should be 200
     And the M4 API response should have success true and message "Users retrieved successfully"
     And the M4 user list should be empty
+
+  @TC_API_MD4_11
+  Scenario: Deactivating an Active user returns 200 and the user becomes INACTIVE
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin sends "deactivate" for the Active M4 client via API
+    Then the M4 API response status should be 200
+    And the M4 API response should have success true and message "User deactivated successfully."
+    And the Active M4 client should now have status "INACTIVE"
+
+  @TC_API_MD4_12
+  Scenario: Deactivating an already Inactive user is rejected with 409
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin sends "deactivate" for the Inactive M4 client via API
+    Then the M4 API response status should be 409
+    And the M4 API response should have success false and message "User is already inactive"
+
+  @TC_API_MD4_13
+  Scenario: Activating an Inactive user returns 200 and the user becomes ACTIVE
+    Given M4 test clients exist: one Active and one Inactive
+    When the M4 Admin sends "activate" for the Inactive M4 client via API
+    Then the M4 API response status should be 200
+    And the M4 API response should have success true and message "User activated successfully."
+    And the Inactive M4 client should now have status "ACTIVE"
+
+  @TC_API_MD4_14
+  Scenario: Deactivating the Admin account id is rejected with 404 "User not found"
+    When the M4 Admin sends "deactivate" for the Admin account id via API
+    Then the M4 API response status should be 404
+    And the M4 API response should have success false and message "User not found"
+    And the Admin account should still be able to log in via API
+
+  @TC_API_MD4_15
+  Scenario: A Client token issued before deactivation is rejected with 401 after deactivation
+    Given M4 test clients exist: one Active and one Inactive
+    And the Active M4 client has logged in via API
+    And the Active M4 client can read its own account via API
+    When the M4 Admin sends "deactivate" for the Active M4 client via API
+    And the Active M4 client reads its own account via API with the old token
+    Then the M4 API response status should be 401
+    And the M4 API response should have success false and message "Your account is inactive. Please contact support."
