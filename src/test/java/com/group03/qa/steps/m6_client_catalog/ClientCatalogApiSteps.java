@@ -322,6 +322,21 @@ public class ClientCatalogApiSteps {
         assertEquals(Boolean.parseBoolean(expectedCanBuy), data.path("canBuy").asBoolean());
     }
 
+    @Then("the M6 API validation error for field {string} should be {string}")
+    public void verifyValidationFieldError(String field, String expectedMessage) {
+        assertEquals(expectedMessage, ctx.lastResponseJson.path("errors").path(field).asText(),
+                "Unexpected error for field '" + field + "'. Full body: " + ctx.lastResponse.text());
+    }
+
+    @Then("the buy-info API for the seeded M6 plant should still report availableStock {int}")
+    public void verifyBuyInfoStockUnchanged(int expectedStock) {
+        APIResponse resp = catalogApi().getBuyInfo(seededPlantId, ensureClientToken());
+        assertEquals(200, resp.status(), "Failed to query buy-info: " + resp.text());
+        JsonNode data = ClientCatalogApiClient.parseJson(resp).path("data");
+        assertEquals(expectedStock, data.path("availableStock").asInt(),
+                "Expected stock to remain unchanged at " + expectedStock);
+    }
+
     private String registerAndLoginFreshClient(String label) {
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String username = "m6_" + suffix;

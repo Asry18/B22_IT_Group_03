@@ -67,3 +67,21 @@ Feature: M6 Client Plant Catalog and Purchase API
     And the purchase response should have quantity 2, unitPrice 12.50, totalPrice 25.00, and a UTC ISO 8601 purchaseDate
     And the public plant details for the seeded M6 plant should now show stockStatus "LOW_STOCK", stockLabel "Only 2 left", availableQuantity 2, and canBuy true
 
+  @TC_API_MD6_09
+  Scenario: Purchase API rejects a quantity above available stock with 400 and leaves stock unchanged
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Aloe Over" price 12.50 and stock quantity 2
+    When the Client purchases quantity 3 of the seeded M6 plant via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the M6 API validation error for field "quantity" should be "Only 2 items available in stock"
+    And the buy-info API for the seeded M6 plant should still report availableStock 2
+
+  @TC_API_MD6_10
+  Scenario: Purchase API rejects an out-of-stock plant with 409 Conflict
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Cactus Zero" price 9.50 and stock quantity 0
+    When the Client purchases quantity 1 of the seeded M6 plant via API
+    Then the API response status should be 409
+    And the API response should have success false and message "This plant is out of stock"
+
