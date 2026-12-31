@@ -1,40 +1,80 @@
 package com.group03.qa.steps.m6_client_catalog;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.group03.qa.api.AuthClient;
 import com.group03.qa.api.ClientCatalogApiClient;
 import com.group03.qa.api.PlantApiClient;
 import com.group03.qa.config.ConfigManager;
 import com.group03.qa.context.TestContext;
+import com.group03.qa.pages.m6_client_catalog.BuyPlantPage;
+import com.group03.qa.pages.m6_client_catalog.ClientLoginPage;
+import com.group03.qa.pages.m6_client_catalog.MyPurchasesPage;
 import com.group03.qa.pages.m6_client_catalog.PlantCatalogPage;
+import com.group03.qa.pages.m6_client_catalog.PlantDetailsPage;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.math.BigDecimal;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cucumber Step Definitions for Module M6 Client Plant Catalog UI tests (Google Chrome).
+ * Cucumber Step Definitions for Module M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI tests.
  */
 public class ClientCatalogUiSteps {
 
     private static final Pattern TWO_DECIMAL_PRICE = Pattern.compile("^[0-9,]+\\.\\d{2}$");
+    private static final ZoneId SRI_LANKA_ZONE = ZoneId.of("Asia/Colombo");
+    private static final DateTimeFormatter SL_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(SRI_LANKA_ZONE);
 
     private final TestContext ctx;
     private PlantCatalogPage catalogPage;
+    private ClientLoginPage clientLoginPage;
+    private PlantDetailsPage plantDetailsPage;
+    private BuyPlantPage buyPlantPage;
+    private MyPurchasesPage myPurchasesPage;
     private ClientCatalogApiClient catalogApi;
     private PlantApiClient plantApi;
 
+    private long seededPlantId;
     private String seededPlantName;
+    private String seededCategoryPath;
     private long totalCatalogPlants;
+    private String savedCatalogUrl;
+
+    // Category filter test state (TC_UI_MD6_03)
+    private String mainCat1Name;
+    private String subCat1AName;
+    private String subCat1BName;
+    private String mainCat1PlantA;
+    private String mainCat1PlantB;
+    private String mainCat2Plant;
+
+    // Price sort test state (TC_UI_MD6_04)
+    private final List<String> priceSortPlantNames = new ArrayList<>();
+
+    // My Purchases isolation test state (TC_UI_MD6_14)
+    private final List<String> clientAPlantNames = new ArrayList<>();
+    private String clientBPlantName;
 
     public ClientCatalogUiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -45,6 +85,34 @@ public class ClientCatalogUiSteps {
             catalogPage = new PlantCatalogPage(ctx.page);
         }
         return catalogPage;
+    }
+
+    private ClientLoginPage clientLoginPage() {
+        if (clientLoginPage == null) {
+            clientLoginPage = new ClientLoginPage(ctx.page);
+        }
+        return clientLoginPage;
+    }
+
+    private PlantDetailsPage plantDetailsPage() {
+        if (plantDetailsPage == null) {
+            plantDetailsPage = new PlantDetailsPage(ctx.page);
+        }
+        return plantDetailsPage;
+    }
+
+    private BuyPlantPage buyPlantPage() {
+        if (buyPlantPage == null) {
+            buyPlantPage = new BuyPlantPage(ctx.page);
+        }
+        return buyPlantPage;
+    }
+
+    private MyPurchasesPage myPurchasesPage() {
+        if (myPurchasesPage == null) {
+            myPurchasesPage = new MyPurchasesPage(ctx.page);
+        }
+        return myPurchasesPage;
     }
 
     private ClientCatalogApiClient catalogApi() {
@@ -61,28 +129,66 @@ public class ClientCatalogUiSteps {
         return plantApi;
     }
 
-    @Given("a catalog test plant exists with prefix {string} price {double} and stock quantity {int}")
-    public void seedCatalogTestPlant(String prefix, double price, int quantity) {
+    private String ensureAdminToken() {
         if (ctx.adminToken == null) {
             ctx.adminToken = new AuthClient(ctx.api)
                     .loginAdmin(ConfigManager.adminUser(), ConfigManager.adminPass());
         }
-        long subCategoryId = plantApi().getFirstSubCategoryId(ctx.adminToken);
+        return ctx.adminToken;
+    }
+
+    private String ensureClientToken() {
+        if (ctx.clientToken == null) {
+            ctx.clientToken = new AuthClient(ctx.api)
+                    .loginClient(ConfigManager.clientUser(), ConfigManager.clientPass());
+        }
+        return ctx.clientToken;
+    }
+
+    @Given("a catalog test plant exists with prefix {string} price {double} and stock quantity {int}")
+    public void seedCatalogTestPlant(String prefix, double price, int quantity) {
+        String token = ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(token);
         String suffix = String.valueOf(System.currentTimeMillis() % 10000);
-        String rawName = prefix + " " + suffix;
-        String name = rawName.length() > 25 ? rawName.substring(0, 25).trim() : rawName.trim();
+        JsonNode created = createSeedPlant(prefix + " " + suffix, subCategoryId, price, quantity, token);
+        this.seededPlantId = created.path("id").asLong();
+        this.seededPlantName = created.path("name").asText();
+        this.seededCategoryPath = created.path("parentCategoryName").asText() + " > " + created.path("categoryName").asText();
+    }
 
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("name", name);
-        payload.put("categoryId", subCategoryId);
-        payload.put("price", price);
-        payload.put("quantity", quantity);
+    @Given("two temporary main categories with sub-categories and plants exist for catalog filtering")
+    public void seedTwoMainCategoriesWithSubCategoriesAndPlants() {
+        String token = ensureAdminToken();
+        String code = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
 
-        APIResponse resp = plantApi().createPlant(payload, ctx.adminToken);
-        assertEquals(201, resp.status(), "Failed to seed plant '" + name + "': " + resp.text());
-        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
-        ctx.addCleanup(() -> plantApi().deletePlant(id, ctx.adminToken));
-        this.seededPlantName = name;
+        this.mainCat1Name = "In" + code;
+        String mainCat2Name = "Out" + code;
+        this.subCat1AName = "SubA" + code;
+        this.subCat1BName = "SubB" + code;
+        String subCat2Name = "SubC" + code;
+
+        // Register category deletions FIRST so LIFO cleanup deletes plants -> sub-categories -> main categories
+        long main1Id = createCategoryWithCleanup(mainCat1Name, null, token);
+        long main2Id = createCategoryWithCleanup(mainCat2Name, null, token);
+        long sub1AId = createCategoryWithCleanup(subCat1AName, main1Id, token);
+        long sub1BId = createCategoryWithCleanup(subCat1BName, main1Id, token);
+        long sub2Id = createCategoryWithCleanup(subCat2Name, main2Id, token);
+
+        this.mainCat1PlantA = createSeedPlant("AAA InA " + code, sub1AId, 11.00, 10, token).path("name").asText();
+        this.mainCat1PlantB = createSeedPlant("AAA InB " + code, sub1BId, 12.00, 10, token).path("name").asText();
+        this.mainCat2Plant = createSeedPlant("AAA OutC " + code, sub2Id, 13.00, 10, token).path("name").asText();
+    }
+
+    @Given("three catalog plants exist with prices {double}, {double}, and {double}")
+    public void seedThreeCatalogPlantsWithPrices(double p1, double p2, double p3) {
+        String token = ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(token);
+        String code = UUID.randomUUID().toString().replace("-", "").substring(0, 5);
+
+        priceSortPlantNames.clear();
+        priceSortPlantNames.add(createSeedPlant("PriceLow " + code, subCategoryId, p1, 10, token).path("name").asText());
+        priceSortPlantNames.add(createSeedPlant("PriceMid " + code, subCategoryId, p2, 10, token).path("name").asText());
+        priceSortPlantNames.add(createSeedPlant("PriceHigh " + code, subCategoryId, p3, 10, token).path("name").asText());
     }
 
     @When("a Guest opens the Plant Catalog page")
@@ -98,6 +204,16 @@ public class ClientCatalogUiSteps {
     @When("the Guest clicks page {int} in the catalog pagination")
     public void guestClicksPaginationPage(int pageNumber) {
         catalogPage().clickPage(pageNumber);
+    }
+
+    @When("the Guest filters the catalog by the first main category")
+    public void guestFiltersCatalogByFirstMainCategory() {
+        catalogPage().selectCategoryByLabel("All " + mainCat1Name);
+    }
+
+    @When("the Guest sorts the catalog by {string}")
+    public void guestSortsCatalogByLabel(String sortLabel) {
+        catalogPage().selectSortByLabel(sortLabel);
     }
 
     @Then("the catalog page 1 should display {int} plant cards sorted by Name ascending with icon, details link, category path, two-decimal price, stock badge, and Buy button")
@@ -166,5 +282,91 @@ public class ClientCatalogUiSteps {
                 "Expected orange stock badge (.badge-orange / rgb(253, 126, 20)) for '" + seededPlantName + "'");
         assertTrue(catalogPage().isBuyButtonEnabled(card),
                 "Expected Buy button to be enabled for '" + seededPlantName + "'");
+    }
+
+    @Then("the catalog category dropdown should start with {string} and group the first main category with its sub-categories")
+    public void verifyCategoryDropdownGrouping(String expectedFirstOption) {
+        assertEquals(expectedFirstOption, catalogPage().getFirstCategoryOptionText());
+        List<String> groups = catalogPage().getCategoryGroupLabels();
+        assertTrue(groups.contains(mainCat1Name),
+                "Expected optgroup '" + mainCat1Name + "' in category dropdown, got: " + groups);
+        List<String> options = catalogPage().getCategoryGroupOptions(mainCat1Name);
+        assertEquals("All " + mainCat1Name, options.get(0),
+                "Expected first option of group to be 'All " + mainCat1Name + "', got: " + options);
+        assertTrue(options.contains(subCat1AName), "Missing sub-category " + subCat1AName + " in " + options);
+        assertTrue(options.contains(subCat1BName), "Missing sub-category " + subCat1BName + " in " + options);
+    }
+
+    @Then("plants from all sub-categories of the first main category should be visible and the other main category plant should be hidden")
+    public void verifyMainCategoryFilterResults() {
+        List<String> visibleNames = catalogPage().getPlantNames();
+        assertTrue(visibleNames.contains(mainCat1PlantA),
+                "Expected plant '" + mainCat1PlantA + "' under main category " + mainCat1Name + ", got: " + visibleNames);
+        assertTrue(visibleNames.contains(mainCat1PlantB),
+                "Expected plant '" + mainCat1PlantB + "' under main category " + mainCat1Name + ", got: " + visibleNames);
+        assertFalse(visibleNames.contains(mainCat2Plant),
+                "Expected plant '" + mainCat2Plant + "' from other category to be hidden, got: " + visibleNames);
+    }
+
+    @Then("the catalog plants should be ordered from highest to lowest price with two decimal places")
+    public void verifyCatalogSortedByPriceDescending() {
+        List<String> priceTexts = catalogPage().getPlantPrices();
+        assertTrue(priceTexts.size() >= 3, "Expected at least 3 plants displayed");
+
+        BigDecimal previous = null;
+        for (String priceText : priceTexts) {
+            assertTrue(TWO_DECIMAL_PRICE.matcher(priceText).matches(),
+                    "Expected 2-decimal price format, got: " + priceText);
+            BigDecimal current = new BigDecimal(priceText.replace(",", ""));
+            if (previous != null) {
+                assertTrue(previous.compareTo(current) >= 0,
+                        "Expected prices in descending order, but " + previous + " came before " + current + " in " + priceTexts);
+            }
+            previous = current;
+        }
+
+        List<String> names = catalogPage().getPlantNames();
+        int idxHigh = names.indexOf(priceSortPlantNames.get(2));
+        int idxMid = names.indexOf(priceSortPlantNames.get(1));
+        int idxLow = names.indexOf(priceSortPlantNames.get(0));
+        assertTrue(idxHigh >= 0 && idxMid >= 0 && idxLow >= 0,
+                "Expected all 3 seeded plants on page 1 when sorted by highest price, got: " + names);
+        assertTrue(idxHigh < idxMid && idxMid < idxLow,
+                "Expected seeded plants in descending price order, got: " + names);
+    }
+
+    private String[] registerFreshClient(String label) {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        String username = "m6u_" + suffix;
+        String email = "m6u_" + suffix + "@example.com";
+        String password = "User@1234";
+
+        APIResponse regResp = catalogApi().registerClient("QA " + label, email, username, password);
+        assertEquals(201, regResp.status(), "Failed to register fresh " + label + ": " + regResp.text());
+        return new String[]{username, password};
+    }
+
+    private long createCategoryWithCleanup(String name, Long parentId, String token) {
+        APIResponse resp = plantApi().createCategory(name, parentId, token);
+        assertEquals(201, resp.status(), "Failed to create category '" + name + "': " + resp.text());
+        long id = PlantApiClient.parseJson(resp).path("data").path("id").asLong();
+        ctx.addCleanup(() -> catalogApi().deleteAdminCategory(id, token));
+        return id;
+    }
+
+    private JsonNode createSeedPlant(String rawName, long subCategoryId, double price, int quantity, String token) {
+        String name = rawName.length() > 25 ? rawName.substring(0, 25).trim() : rawName.trim();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("name", name);
+        payload.put("categoryId", subCategoryId);
+        payload.put("price", price);
+        payload.put("quantity", quantity);
+
+        APIResponse resp = plantApi().createPlant(payload, token);
+        assertEquals(201, resp.status(), "Failed to seed plant '" + name + "': " + resp.text());
+        JsonNode data = PlantApiClient.parseJson(resp).path("data");
+        long id = data.path("id").asLong();
+        ctx.addCleanup(() -> plantApi().deletePlant(id, token));
+        return data;
     }
 }

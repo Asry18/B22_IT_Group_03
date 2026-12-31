@@ -1,5 +1,5 @@
 @m6 @ui
-Feature: M6 Client Plant Catalog UI
+Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
 
   @smoke @TC_UI_MD6_01
   Scenario: Catalog displays 12 plants per page sorted by Name ascending with card details and paginates to page 2
@@ -15,3 +15,19 @@ Feature: M6 Client Plant Catalog UI
     Given a catalog test plant exists with prefix "AAA Aloe" price 12.50 and stock quantity 4
     When a Guest opens the Plant Catalog page
     Then the catalog test plant should show an orange "Only 4 left" stock badge and an enabled Buy button
+
+  @TC_UI_MD6_03
+  Scenario: Filtering catalog by a main category lists all its sub-category plants and hides other categories
+    Given two temporary main categories with sub-categories and plants exist for catalog filtering
+    When a Guest opens the Plant Catalog page
+    Then the catalog category dropdown should start with "All categories" and group the first main category with its sub-categories
+    When the Guest filters the catalog by the first main category
+    Then plants from all sub-categories of the first main category should be visible and the other main category plant should be hidden
+
+  @TC_UI_MD6_04
+  Scenario: Guest sorts the catalog by Price descending with two-decimal prices
+    Given three catalog plants exist with prices 9985.00, 9990.50, and 9995.00
+    When a Guest opens the Plant Catalog page
+    And the Guest sorts the catalog by "Price (high to low)"
+    Then the catalog plants should be ordered from highest to lowest price with two decimal places
+
