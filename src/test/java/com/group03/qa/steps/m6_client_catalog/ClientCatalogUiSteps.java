@@ -201,6 +201,33 @@ public class ClientCatalogUiSteps {
         catalogPage().open();
     }
 
+    @When("a Guest opens the Plant Catalog page and searches for the catalog test plant")
+    public void guestOpensCatalogAndSearchesSeededPlant() {
+        catalogPage().open();
+        catalogPage().search(seededPlantName);
+        this.savedCatalogUrl = catalogPage().currentUrl();
+    }
+
+    @When("the Guest clicks the catalog test plant name to open Plant Details")
+    public void guestClicksSeededPlantName() {
+        assertTrue(catalogPage().isPlantVisibleOnCurrentPage(seededPlantName),
+                "Expected seeded plant '" + seededPlantName + "' in catalog");
+        catalogPage().clickPlantName(seededPlantName);
+        plantDetailsPage().waitForDetailsLoaded();
+    }
+
+    @When("the Guest clicks Back to Catalog on Plant Details")
+    public void guestClicksBackToCatalog() {
+        plantDetailsPage().clickBackToCatalog();
+        catalogPage().waitForCatalogLoaded();
+    }
+
+    @When("a Guest navigates directly to Plant Details for unknown plant ID {long}")
+    public void guestNavigatesToUnknownPlantDetails(long unknownId) {
+        plantDetailsPage().open(unknownId);
+        plantDetailsPage().waitForNotFound();
+    }
+
     @When("the Guest clicks page {int} in the catalog pagination")
     public void guestClicksPaginationPage(int pageNumber) {
         catalogPage().clickPage(pageNumber);
@@ -333,6 +360,30 @@ public class ClientCatalogUiSteps {
                 "Expected all 3 seeded plants on page 1 when sorted by highest price, got: " + names);
         assertTrue(idxHigh < idxMid && idxMid < idxLow,
                 "Expected seeded plants in descending price order, got: " + names);
+    }
+
+    @Then("the Plant Details page should display the plant name, category path, price {string}, green {string} badge, enabled Buy button, and matching tab title")
+    public void verifyPlantDetailsPageContent(String expectedPrice, String expectedBadge) {
+        assertEquals(seededPlantName, plantDetailsPage().getPlantName());
+        assertEquals(seededCategoryPath, plantDetailsPage().getCategoryPath());
+        assertEquals(expectedPrice, plantDetailsPage().getPrice());
+        assertEquals(expectedBadge, plantDetailsPage().getStockBadgeText());
+        assertTrue(plantDetailsPage().isStockBadgeGreen(), "Expected green 'In Stock' badge (text-bg-success)");
+        assertTrue(plantDetailsPage().isBuyButtonEnabled(), "Expected Buy button to be enabled");
+        assertEquals(seededPlantName + " | QA Training App", plantDetailsPage().getPageTitle());
+    }
+
+    @Then("the browser should return to the Plant Catalog preserving the previous search query")
+    public void verifyReturnedToCatalogWithPreviousState() {
+        assertEquals(savedCatalogUrl, catalogPage().currentUrl(),
+                "Expected Back to Catalog to preserve search query URL");
+        assertTrue(catalogPage().isPlantVisibleOnCurrentPage(seededPlantName),
+                "Expected previously searched plant to remain visible after Back to Catalog");
+    }
+
+    @Then("the Plant Details page should display {string}")
+    public void verifyPlantDetailsNotFound(String expectedMessage) {
+        assertEquals(expectedMessage, plantDetailsPage().getNotFoundMessage());
     }
 
     private String[] registerFreshClient(String label) {

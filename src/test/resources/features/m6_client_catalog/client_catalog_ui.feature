@@ -31,3 +31,17 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     And the Guest sorts the catalog by "Price (high to low)"
     Then the catalog plants should be ordered from highest to lowest price with two decimal places
 
+  @TC_UI_MD6_05
+  Scenario: Plant Details page displays plant info and Back to Catalog preserves catalog state
+    Given a catalog test plant exists with prefix "AAA Fern" price 15.00 and stock quantity 10
+    When a Guest opens the Plant Catalog page and searches for the catalog test plant
+    And the Guest clicks the catalog test plant name to open Plant Details
+    Then the Plant Details page should display the plant name, category path, price "15.00", green "In Stock" badge, enabled Buy button, and matching tab title
+    When the Guest clicks Back to Catalog on Plant Details
+    Then the browser should return to the Plant Catalog preserving the previous search query
+
+  @TC_UI_MD6_06
+  Scenario: Plant Details page shows Plant not found when plant ID does not exist
+    When a Guest navigates directly to Plant Details for unknown plant ID 99999
+    Then the Plant Details page should display "Plant not found"
+
