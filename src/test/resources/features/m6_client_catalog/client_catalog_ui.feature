@@ -53,7 +53,7 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     When the Guest logs in with valid Client credentials on the redirected login page
     Then the Client should be returned to the Buy Plant page for the catalog test plant
 
-  @TC_UI_MD6_08
+  @TC_UI_MD6_08 @known-bug @BUG_M6_006
   Scenario: Buy Plant page defaults Quantity to 1 and recalculates Total Price automatically
     Given a Client is logged into the Client App
     And a catalog test plant exists with prefix "Aloe Calc" price 12.50 and stock quantity 10
@@ -61,6 +61,8 @@ Feature: M6 Client Plant Catalog, Details, Buy Plant, and My Purchases UI
     Then the Buy Plant page should show the plant name, unit price "12.50", available stock "10", default quantity "1", and total price "12.50"
     When the Client changes the Buy Plant quantity to "3"
     Then the Buy Plant total price should automatically update to "37.50"
+    When the Client changes the Buy Plant quantity to "10"
+    Then the Buy Plant total price should automatically update to "125.00"
 
   @TC_UI_MD6_09 @known-bug @BUG_M6_001
   Scenario: Client completes a purchase, redirects to My Purchases, reduces stock, and records Admin sale
