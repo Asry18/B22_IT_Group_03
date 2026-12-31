@@ -3,6 +3,7 @@ package com.group03.qa.pages.m6_client_catalog;
 import com.group03.qa.config.ConfigManager;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.SelectOption;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import java.util.List;
@@ -25,13 +26,17 @@ public class PlantCatalogPage {
 
     public void waitForCatalogLoaded() {
         page.locator("[data-testid='plant-grid']").waitFor(
-                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)
-        );
-        // Wait until the initial "Loading…" placeholder is replaced by plant cards or empty state
+                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        // Wait until the initial "Loading…" placeholder is replaced by plant cards or
+        // empty state
         page.waitForCondition(() -> {
             String gridText = page.locator("#plant-grid").innerText();
             return !gridText.contains("Loading");
         });
+    }
+
+    public String currentUrl() {
+        return page.url();
     }
 
     public Locator cards() {
@@ -49,34 +54,88 @@ public class PlantCatalogPage {
                 .toList();
     }
 
+    public List<String> getPlantPrices() {
+        return page.locator("#plant-grid .plant-card .plant-price").allInnerTexts()
+                .stream()
+                .map(String::trim)
+                .toList();
+    }
+
     public String getSummaryText() {
         return page.locator("[data-testid='list-summary']").innerText().trim();
     }
 
+    public void search(String term) {
+        page.locator("[data-testid='catalog-search']").fill(term);
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/client/public/plants") && resp.status() == 200,
+                () -> page.locator("[data-testid='catalog-search-button']").click());
+        waitForCatalogLoaded();
+    }
+
+    public String getFirstCategoryOptionText() {
+        return page.locator("[data-testid='catalog-category-filter'] > option").first().innerText().trim();
+    }
+
+    public List<String> getCategoryGroupLabels() {
+        return page.locator("[data-testid='catalog-category-filter'] optgroup")
+                .evaluateAll("els => els.map(e => e.getAttribute('label'))") instanceof List<?> raw
+                        ? raw.stream().map(Object::toString).toList()
+                        : List.of();
+    }
+
+    public List<String> getCategoryGroupOptions(String mainCategoryName) {
+        return page.locator("[data-testid='catalog-category-filter'] optgroup[label='" + mainCategoryName + "'] option")
+                .allInnerTexts()
+                .stream()
+                .map(String::trim)
+                .toList();
+    }
+
+    public void selectCategoryByLabel(String label) {
+        Locator select = page.locator("[data-testid='catalog-category-filter']");
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/client/public/plants") && resp.status() == 200,
+                () -> select.selectOption(new SelectOption().setLabel(label)));
+        waitForCatalogLoaded();
+    }
+
+    public void selectSortByLabel(String label) {
+        Locator select = page.locator("[data-testid='catalog-sort']");
+        page.waitForResponse(
+                resp -> resp.url().contains("/api/client/public/plants") && resp.status() == 200,
+                () -> select.selectOption(new SelectOption().setLabel(label)));
+        waitForCatalogLoaded();
+    }
+
     public void clickPage(int pageNumber) {
-        Locator pageButton = page.locator("[data-testid='pagination'] button.page-link[aria-label='Page " + pageNumber + "']");
+        Locator pageButton = page
+                .locator("[data-testid='pagination'] button.page-link[aria-label='Page " + pageNumber + "']");
         pageButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
         page.waitForResponse(
                 resp -> resp.url().contains("/api/client/public/plants")
                         && resp.url().contains("page=" + pageNumber)
                         && resp.status() == 200,
-                pageButton::click
-        );
+                pageButton::click);
         waitForCatalogLoaded();
     }
 
     public Locator cardForPlant(String plantName) {
         return page.locator("#plant-grid .plant-card")
                 .filter(new Locator.FilterOptions().setHas(
-                        page.locator("a.plant-name").getByText(plantName, new Locator.GetByTextOptions().setExact(true))
-                ));
+                        page.locator("a.plant-name").getByText(plantName,
+                                new Locator.GetByTextOptions().setExact(true))));
+    }
+
+    public boolean isPlantVisibleOnCurrentPage(String plantName) {
+        return cardForPlant(plantName).count() > 0 && cardForPlant(plantName).first().isVisible();
     }
 
     /**
      * Locates a plant card on the current page, advancing through pagination if needed.
      */
     public boolean findPlantInCatalog(String plantName) {
-        if (cardForPlant(plantName).count() > 0 && cardForPlant(plantName).first().isVisible()) {
+        if (isPlantVisibleOnCurrentPage(plantName)) {
             return true;
         }
         Locator nextButton = page.locator("[data-testid='pagination'] button.page-link[aria-label='Next page']");
@@ -86,11 +145,22 @@ public class PlantCatalogPage {
                     nextButton::click
             );
             waitForCatalogLoaded();
-            if (cardForPlant(plantName).count() > 0 && cardForPlant(plantName).first().isVisible()) {
+            if (isPlantVisibleOnCurrentPage(plantName)) {
                 return true;
             }
         }
         return false;
+    }
+
+    public void clickPlantName(String plantName) {
+        Locator card = cardForPlant(plantName).first();
+        card.locator("a.plant-name").click();
+        page.waitForURL("**/client/plants/*");
+    }
+
+    public void clickBuyButton(String plantName) {
+        Locator card = cardForPlant(plantName).first();
+        card.locator("button.btn-buy").click();
     }
 
     public boolean hasPlantIcon(Locator card) {
