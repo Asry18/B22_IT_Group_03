@@ -131,6 +131,39 @@ public class ClientCatalogApiSteps {
         this.seededCategoryPath = created.path("parentCategoryName").asText() + " > " + created.path("categoryName").asText();
     }
 
+    @Given("Client A has {int} completed purchases and Client B has {int} completed purchase via API")
+    public void seedPurchasesForClientAAndClientB(int clientACount, int clientBCount) throws InterruptedException {
+        String adminToken = ensureAdminToken();
+        long subCategoryId = plantApi().getFirstSubCategoryId(adminToken);
+
+        String tokenA = registerAndLoginFreshClient("Client A");
+        String tokenB = registerAndLoginFreshClient("Client B");
+        this.clientAToken = tokenA;
+
+        String batch = UUID.randomUUID().toString().replace("-", "").substring(0, 6);
+        JsonNode plantA = createSeedPlant("M6 PlantA " + batch, subCategoryId, 12.50, 20, adminToken);
+        JsonNode plantB = createSeedPlant("M6 PlantB " + batch, subCategoryId, 15.00, 20, adminToken);
+
+        for (int i = 0; i < clientACount; i++) {
+            APIResponse resp = catalogApi().createPurchase(plantA.path("id").asLong(), 1, tokenA);
+            assertEquals(201, resp.status(), "Failed to create Client A purchase: " + resp.text());
+            long purchaseId = ClientCatalogApiClient.parseJson(resp).path("data").path("id").asLong();
+            clientAPurchaseIds.add(purchaseId);
+            ctx.addCleanup(() -> catalogApi().deleteAdminSale(purchaseId, adminToken));
+            if (i + 1 < clientACount) {
+                Thread.sleep(1050);
+            }
+        }
+
+        for (int i = 0; i < clientBCount; i++) {
+            APIResponse resp = catalogApi().createPurchase(plantB.path("id").asLong(), 1, tokenB);
+            assertEquals(201, resp.status(), "Failed to create Client B purchase: " + resp.text());
+            long purchaseId = ClientCatalogApiClient.parseJson(resp).path("data").path("id").asLong();
+            clientBPurchaseIds.add(purchaseId);
+            ctx.addCleanup(() -> catalogApi().deleteAdminSale(purchaseId, adminToken));
+        }
+    }
+
     @When("a Guest searches the public plant catalog with query {string}")
     public void guestSearchesPublicCatalog(String query) {
         ctx.lastResponse = catalogApi().searchPublicPlants(query);
@@ -195,6 +228,12 @@ public class ClientCatalogApiSteps {
     @When("an Admin attempts to purchase quantity {int} of the seeded M6 plant via the Client purchase API")
     public void adminPurchaseAttemptOnClientEndpoint(int quantity) {
         ctx.lastResponse = catalogApi().createPurchase(seededPlantId, quantity, ensureAdminToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("Client A requests their My Purchases list with default parameters")
+    public void clientARequestsMyPurchases() {
+        ctx.lastResponse = catalogApi().getMyPurchases(clientAToken);
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
@@ -353,6 +392,44 @@ public class ClientCatalogApiSteps {
         JsonNode data = ClientCatalogApiClient.parseJson(resp).path("data");
         assertEquals(expectedStock, data.path("availableStock").asInt(),
                 "Expected stock to remain unchanged at " + expectedStock);
+    }
+
+    @Then("the My Purchases API response should contain only Client A's purchases sorted newest first with valid fields")
+    public void verifyClientAMyPurchasesIsolatedAndSorted() {
+        JsonNode content = ctx.lastResponseJson.path("data").path("content");
+        assertTrue(content.isArray(), "Expected data.content array");
+        assertEquals(clientAPurchaseIds.size(), content.size(),
+                "Expected only Client A's " + clientAPurchaseIds.size() + " purchases, got " + content.size());
+
+        List<Long> returnedIds = new ArrayList<>();
+        Instant previousInstant = null;
+
+        for (JsonNode item : content) {
+            long id = item.path("id").asLong();
+            returnedIds.add(id);
+            assertTrue(id > 0);
+            assertTrue(item.path("plantId").asLong() > 0);
+            assertFalse(item.path("plantName").asText().isBlank());
+            assertTrue(item.path("quantity").asInt() > 0);
+            assertTrue(item.path("unitPrice").decimalValue().compareTo(BigDecimal.ZERO) > 0);
+            assertTrue(item.path("totalPrice").decimalValue().compareTo(BigDecimal.ZERO) > 0);
+
+            String dateStr = item.path("purchaseDate").asText();
+            assertTrue(dateStr.endsWith("Z"), "Expected UTC ISO 8601 purchaseDate, got: " + dateStr);
+            Instant currentInstant = Instant.parse(dateStr);
+            if (previousInstant != null) {
+                assertFalse(currentInstant.isAfter(previousInstant),
+                        "Expected purchases sorted newest first, but " + currentInstant + " came after " + previousInstant);
+            }
+            previousInstant = currentInstant;
+        }
+
+        for (Long idA : clientAPurchaseIds) {
+            assertTrue(returnedIds.contains(idA), "Expected Client A purchase ID " + idA + " in results: " + returnedIds);
+        }
+        for (Long idB : clientBPurchaseIds) {
+            assertFalse(returnedIds.contains(idB), "Client B purchase ID " + idB + " should NOT appear in Client A's purchases");
+        }
     }
 
     private String registerAndLoginFreshClient(String label) {
