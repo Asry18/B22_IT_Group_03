@@ -31,6 +31,11 @@ public class CategoryListPage {
                 .toList();
     }
 
+    public List<String> names() {
+        return page.locator("#categories-body td.category-name").allTextContents();
+    }
+
+
     public int editButtonCount() {
         return page.locator("#categories-body .btn-edit").count();
     }
@@ -52,5 +57,19 @@ public class CategoryListPage {
         page.waitForCondition(() -> !oldFirstId.equals(rows().first().getAttribute("data-id")));
     }
 
+    public void search(String term) {
+        page.locator("[data-testid='category-search']").fill(term);
+        reloadBy(() -> page.locator("[data-testid='category-search-button']").click());
+    }
 
+    private void reloadBy(Runnable action) {
+        page.waitForResponse(r -> r.url().contains("/api/admin/categories?"), action);
+        page.waitForTimeout(500); // short wait for the rows to be redrawn
+    }
+
+    public Locator row(String name) {
+        return rows().filter(new Locator.FilterOptions().setHas(
+                page.locator("td.category-name")
+                        .getByText(name, new Locator.GetByTextOptions().setExact(true))));
+    }
 }

@@ -12,6 +12,8 @@ import io.cucumber.java.en.When;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,13 +28,14 @@ public class CategoryUiSteps {
         this.ctx = ctx;
     }
 
-    private CategoryListPage listPage() {
+    private CategoryListPage list() {
         return new CategoryListPage(ctx.page);
     }
 
     private CategoryApiClient categoryApi() {
         return new CategoryApiClient(ctx.api);
     }
+
 
     // ===== TC_UI_MD1_01 =====
 
@@ -57,36 +60,36 @@ public class CategoryUiSteps {
 
     @When("Admin opens the Category List page")
     public void openCategoryList() {
-        listPage().open();
+        list().open();
     }
 
     @Then("the category list should show {int} rows sorted by ID ascending")
     public void verifyRowsAndOrder(int expected) {
-        firstPageIds = listPage().ids();
+        firstPageIds = list().ids();
         assertEquals(expected, firstPageIds.size(), "Wrong row count");
         assertEquals(firstPageIds.stream().sorted().toList(), firstPageIds, "Not sorted by ID");
     }
 
     @Then("every category row should have Edit and Delete actions")
     public void verifyRowActions() {
-        int rowCount = listPage().rows().count();
-        assertEquals(rowCount, listPage().editButtonCount(), "Edit button missing");
-        assertEquals(rowCount, listPage().deleteButtonCount(), "Delete button missing");
+        int rowCount = list().rows().count();
+        assertEquals(rowCount, list().editButtonCount(), "Edit button missing");
+        assertEquals(rowCount, list().deleteButtonCount(), "Delete button missing");
     }
 
     @Then("the Add Category button should be displayed")
     public void verifyAddButton() {
-        assertTrue(listPage().isAddButtonVisible(), "Add Category button not visible");
+        assertTrue(list().isAddButtonVisible(), "Add Category button not visible");
     }
 
     @When("Admin goes to page {int} of the category list")
     public void goToCategoryPage(int number) {
-        listPage().goToPage(number);
+        list().goToPage(number);
     }
 
     @Then("page 2 should show the remaining categories")
     public void verifySecondPage() {
-        List<Long> secondPageIds = listPage().ids();
+        List<Long> secondPageIds = list().ids();
         assertEquals(Math.min(10, totalCategories - 10), secondPageIds.size(), "Wrong row count on page 2");
         assertTrue(secondPageIds.get(0) > firstPageIds.get(firstPageIds.size() - 1),
                 "Page 2 does not continue from page 1");
@@ -97,4 +100,24 @@ public class CategoryUiSteps {
         assertEquals(200, response.status(), response.text());
         return CategoryApiClient.json(response).path("data").path("totalElements").asInt();
     }
+
+    @When("Admin searches categories for {string}")
+    public void search(String term) {
+        list().search(term);
+    }
+
+    @Then("every listed category name should contain {string}")
+    public void verifyNamesContain(String term) {
+        assertFalse(list().names().isEmpty(), "No results");
+        for (String name : list().names()) {
+            assertTrue(name.toLowerCase().contains(term.toLowerCase()), "Unexpected: " + name);
+        }
+    }
+
+    @Then("the category {string} should be listed")
+    public void verifyListed(String name) {
+        list().search(name);
+        assertEquals(1, list().row(name).count(), name + " not listed");
+    }
+
 }

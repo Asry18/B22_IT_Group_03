@@ -17,4 +17,13 @@ Feature: M1 Admin Category Management UI
     When Admin goes to page 2 of the category list
     Then page 2 should show the remaining categories
 
+  @TC_UI_MD1_02
+    Scenario: Search categories by partial name
+      Given main category "Indoor" exists
+      And main category "Outdoor" exists
+      And Admin is logged into the Admin App
+      When Admin opens the Category List page
+      And Admin searches categories for "INDO"
+      Then every listed category name should contain "INDO"
+      And the category "Indoor" should be listed
 
