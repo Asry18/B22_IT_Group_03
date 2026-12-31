@@ -102,3 +102,17 @@ Feature: M6 Client Plant Catalog and Purchase API
     And the API response should have success false and message "Validation failed"
     And the M6 API validation error for field "plantId" should be "Plant not found"
 
+  @TC_API_MD6_13
+  Scenario: Purchase API returns 401 Unauthorized when called without a token
+    Given a seeded M6 plant exists with prefix "Aloe NoAuth" price 12.50 and stock quantity 5
+    When an unauthenticated user purchases quantity 1 of the seeded M6 plant via API
+    Then the API response status should be 401
+    And the API response should have success false and message "Authentication required"
+
+  @TC_API_MD6_14
+  Scenario: Purchase API returns 403 Forbidden when called with an Admin token
+    Given a seeded M6 plant exists with prefix "Aloe AdminTry" price 12.50 and stock quantity 5
+    When an Admin attempts to purchase quantity 1 of the seeded M6 plant via the Client purchase API
+    Then the API response status should be 403
+    And the API response should have success false and message "You do not have permission to access this resource"
+

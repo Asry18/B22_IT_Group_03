@@ -186,6 +186,18 @@ public class ClientCatalogApiSteps {
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
+    @When("an unauthenticated user purchases quantity {int} of the seeded M6 plant via API")
+    public void unauthenticatedPurchaseAttempt(int quantity) {
+        ctx.lastResponse = catalogApi().createPurchase(seededPlantId, quantity, null);
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
+    @When("an Admin attempts to purchase quantity {int} of the seeded M6 plant via the Client purchase API")
+    public void adminPurchaseAttemptOnClientEndpoint(int quantity) {
+        ctx.lastResponse = catalogApi().createPurchase(seededPlantId, quantity, ensureAdminToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+    }
+
     @Then("the public catalog response should include the matching plant and exclude the non-matching plant")
     public void verifyMatchingIncludedAndNonMatchingExcluded() {
         JsonNode content = ctx.lastResponseJson.path("data").path("content");
