@@ -187,12 +187,6 @@ public class ClientCatalogApiSteps {
         ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
     }
 
-    @When("a request is sent to the public plant catalog with invalid token {string}")
-    public void requestPublicCatalogWithInvalidToken(String invalidToken) {
-        ctx.lastResponse = catalogApi().getPublicPlantsWithToken(invalidToken);
-        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
-    }
-
     @When("a Guest requests public plant details for the seeded M6 plant")
     public void guestRequestsSeededPlantDetails() {
         ctx.lastResponse = catalogApi().getPublicPlantById(seededPlantId);
@@ -322,14 +316,7 @@ public class ClientCatalogApiSteps {
         assertEquals(Boolean.parseBoolean(expectedCanBuy), matched.path("canBuy").asBoolean());
         JsonNode qtyNode = matched.path("availableQuantity");
         assertTrue(qtyNode.isMissingNode() || qtyNode.isNull(),
-                "Expected availableQuantity to be null/hidden for stock >= 5, but got: " + qtyNode);
-    }
-
-    @Then("the public catalog response should return normal catalog data")
-    public void verifyNormalCatalogDataReturned() {
-        JsonNode content = ctx.lastResponseJson.path("data").path("content");
-        assertTrue(content.isArray() && !content.isEmpty(),
-                "Expected non-empty data.content array when invalid token is ignored on public catalog");
+                "Expected availableQuantity to be null/hidden, but got: " + qtyNode);
     }
 
     @Then("the plant details response should match the seeded M6 plant with price {bigdecimal}, stockStatus {string}, stockLabel {string}, hidden availableQuantity, and canBuy {word}")

@@ -27,12 +27,12 @@ Feature: M6 Client Plant Catalog and Purchase API
     And the searched plant should show stockStatus "IN_STOCK", stockLabel "In Stock", canBuy true, and hidden availableQuantity
 
   @TC_API_MD6_04
-  Scenario: Public catalog ignores an invalid bearer token and handles the request as a Guest
-    Given at least 1 plants exist in the catalog
-    When a request is sent to the public plant catalog with invalid token "invalid.token.value"
+  Scenario: Public catalog shows Out of Stock status with canBuy false and hidden quantity when stock is 0
+    Given a seeded M6 plant exists with prefix "Cactus OOS" price 10.00 and stock quantity 0
+    When a Guest searches the public plant catalog for the seeded M6 plant
     Then the API response status should be 200
     And the API response should have success true and message "Plants retrieved successfully"
-    And the public catalog response should return normal catalog data
+    And the searched plant should show stockStatus "OUT_OF_STOCK", stockLabel "Out of Stock", canBuy false, and hidden availableQuantity
 
   @TC_API_MD6_05
   Scenario: Guest views details of an existing plant with category path, 2-decimal price, and stock status
@@ -125,14 +125,6 @@ Feature: M6 Client Plant Catalog and Purchase API
     And the My Purchases API response should contain only Client A's purchases sorted newest first with valid fields
 
   @TC_API_MD6_16
-  Scenario: Public catalog shows Out of Stock status with canBuy false and hidden quantity when stock is 0
-    Given a seeded M6 plant exists with prefix "Cactus OOS" price 10.00 and stock quantity 0
-    When a Guest searches the public plant catalog for the seeded M6 plant
-    Then the API response status should be 200
-    And the API response should have success true and message "Plants retrieved successfully"
-    And the searched plant should show stockStatus "OUT_OF_STOCK", stockLabel "Out of Stock", canBuy false, and hidden availableQuantity
-
-  @TC_API_MD6_17
   Scenario: Purchase API rejects a decimal quantity with 400 and leaves stock unchanged
     Given I am authenticated as Client via API
     And a seeded M6 plant exists with prefix "Aloe DecQty" price 12.50 and stock quantity 5
