@@ -144,6 +144,15 @@ public class CategoryApiSteps {
     }
 
 
+    @Then("the created category should be a main category named {string}")
+    public void verifyCreatedMainCategory(String name) {
+        JsonNode data = ctx.lastResponseJson.path("data");
+        assertTrue(data.path("id").asLong() > 0, "data.id is missing");
+        assertEquals(name, data.path("name").asText());
+        assertTrue(data.path("parentId").isNull() || data.path("parentId").isMissingNode(),
+                "Expected main category with null parentId, got: " + data);
+    }
+
     @Then("the created category should be a sub-category named {string} under {string}")
     public void verifyCreatedSubCategory(String name, String parentName) {
         JsonNode data = ctx.lastResponseJson.path("data");
