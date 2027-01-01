@@ -76,7 +76,7 @@ public class PlantApiSteps {
         ctx.adminToken = authClient.loginAdmin(ConfigManager.adminUser(), ConfigManager.adminPass());
     }
 
-    @Given("I am authenticated as Client via API")
+    @Given("I am authenticated as a Client user via API")
     public void authenticateAsClient() {
         AuthClient authClient = new AuthClient(ctx.api);
         ctx.clientToken = authClient.loginClient(ConfigManager.clientUser(), ConfigManager.clientPass());

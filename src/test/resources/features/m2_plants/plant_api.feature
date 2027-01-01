@@ -84,7 +84,7 @@ Feature: M2 Admin Plant Management API
 
   @TC_API_MD2_11
   Scenario: Reject GET admin plants when called with a Client JWT token
-    Given I am authenticated as Client via API
+    Given I am authenticated as a Client user via API
     When I GET admin plants using the Client token
     Then the API response status should be 403
     And the API response should have success false and message "You do not have permission to access this resource"
