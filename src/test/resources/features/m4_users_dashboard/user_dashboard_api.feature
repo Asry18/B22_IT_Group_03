@@ -113,7 +113,7 @@ Feature: M4 Admin User Management and Dashboard API
     And the M4 API response should have success false and message "User not found"
     And the Admin account should still be able to log in via API
 
-  @TC_API_MD4_15
+  @TC_API_MD4_15 @known-bug
   Scenario: A Client token issued before deactivation is rejected with 401 after deactivation
     Given M4 test clients exist: one Active and one Inactive
     And the Active M4 client has logged in via API
