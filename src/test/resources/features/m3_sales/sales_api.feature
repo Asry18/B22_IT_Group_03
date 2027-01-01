@@ -114,7 +114,7 @@ Feature: M3 Admin Sales Management API
 
   @TC_API_MD3_15
   Scenario: Admin sales API returns 403 for a Client token
-    Given I am authenticated as Client via API
+    Given I am authenticated as a Client user via API
     And a sales plant "Aloe Vera" with price 12.50 and stock 10
     When I POST a sale of quantity 1 for the sales plant using the Client token
     Then the API response status should be 403

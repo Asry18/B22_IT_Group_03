@@ -10,8 +10,7 @@ import static io.cucumber.junit.platform.engine.Constants.GLUE_PROPERTY_NAME;
 /**
  * JUnit 5 Platform Suite runner for Module M3 (Admin Sales Management).
  * Ends with *Test so Maven Surefire discovers it automatically.
- * Glue is limited to the packages M3 uses: loading all of com.group03.qa currently fails
- * because M2 and M6 both define "I am authenticated as Client via API".
+ * M3 reuses the authentication and response steps from M2.
  */
 @Suite
 @IncludeEngines("cucumber")
