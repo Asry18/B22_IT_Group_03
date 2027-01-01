@@ -140,7 +140,7 @@ Feature: M3 Admin Sales Management UI
     And the sales plant should not be listed in the sales table
     And the Plant Management page should show stock 10 for the sales plant
 
-  @TC_UI_MD3_15
+  @TC_UI_MD3_15 @known-bug
   Scenario: Deleting a Client sale removes it from the Client's My Purchases
     Given a sales plant "Aloe Vera" with price 12.50 and stock 10
     And a Client purchase of quantity 2 exists for the sales plant

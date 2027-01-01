@@ -80,29 +80,29 @@ public class SalesListPage {
     }
 
     public String getSelectedCustomerType() {
-        return page.locator("[data-testid='sale-customer-filter'] option:checked").innerText().trim();
+        return page.locator("[data-testid='sale-customer-type'] option:checked").innerText().trim();
     }
 
     public void selectCustomerType(String label) {
-        reloadBy(() -> page.locator("[data-testid='sale-customer-filter']")
+        reloadBy(() -> page.locator("[data-testid='sale-customer-type']")
                 .selectOption(new SelectOption().setLabel(label)));
     }
 
     public void filterByDate(String from, String to) {
-        page.locator("[data-testid='sale-from']").fill(from);
-        page.locator("[data-testid='sale-to']").fill(to);
-        reloadBy(() -> page.locator("[data-testid='sale-filter-apply']").click());
+        page.locator("[data-testid='sale-sold-from']").fill(from);
+        page.locator("[data-testid='sale-sold-to']").fill(to);
+        reloadBy(() -> page.locator("[data-testid='sale-search-button']").click());
     }
 
     /** A reversed range is rejected on the page, so no reload is expected. */
     public void enterReversedDateRange(String from, String to) {
-        page.locator("[data-testid='sale-from']").fill(from);
-        page.locator("[data-testid='sale-to']").fill(to);
-        page.locator("[data-testid='sale-filter-apply']").click();
+        page.locator("[data-testid='sale-sold-from']").fill(from);
+        page.locator("[data-testid='sale-sold-to']").fill(to);
+        page.locator("[data-testid='sale-search-button']").click();
     }
 
     public Locator soldToError() {
-        return page.locator("[data-testid='sale-to-error']");
+        return page.locator("[data-testid='sale-sold-to-error']");
     }
 
     public List<String> getRowTexts() {
@@ -119,7 +119,7 @@ public class SalesListPage {
     }
 
     public void sortByTotalPrice() {
-        reloadBy(() -> page.locator("[data-testid='sort-totalPrice']").click());
+        reloadBy(() -> page.locator("#sales-table th[data-sort='totalPrice']").click());
     }
 
     public void clickDelete(String plantName) {

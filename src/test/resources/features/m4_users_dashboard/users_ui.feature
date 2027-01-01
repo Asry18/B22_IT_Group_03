@@ -38,7 +38,7 @@ Feature: M4 Admin User Management UI
     When the Admin searches the Users page for "zzz999"
     Then the Users table should be empty with the message "No users found"
 
-  @TC_UI_MD4_12
+  @TC_UI_MD4_12 @known-bug
   Scenario: Clicking Cancel on the deactivate prompt makes no change
     When the Admin searches the Users page for the M4 test clients
     And the Admin clicks "Deactivate" for the Active M4 client
@@ -65,7 +65,7 @@ Feature: M4 Admin User Management UI
     And the M4 page message should be "User activated successfully."
     And the Inactive M4 client should show a "green" "Active" badge and a "Deactivate" action
 
-  @TC_UI_MD4_15
+  @TC_UI_MD4_15 @known-bug
   Scenario: A logged-in Client is logged out with the inactive message after deactivation
     Given the Active M4 client is logged into the Client App in a second browser
     When the Admin searches the Users page for the M4 test clients

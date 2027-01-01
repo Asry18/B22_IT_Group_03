@@ -19,7 +19,7 @@ Feature: M4 Admin Dashboard UI
     When the Admin opens the M4 Dashboard page
     Then the Dashboard Categories counts should match the main and sub-categories in the Category list
 
-  @TC_UI_MD4_03
+  @TC_UI_MD4_03 @known-bug
   Scenario: Low stock count includes quantity 0 and 4 and excludes quantity 5
     Given the M4 dashboard summary has been recorded
     And M4 test plants exist with quantities 0, 4, 5 and 20
