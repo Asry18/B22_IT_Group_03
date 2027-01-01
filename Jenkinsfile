@@ -1,3 +1,15 @@
+def runnerFlag(String moduleTag) {
+    def runners = [
+        '@m1': '-Dtest=M1RunnerTest',
+        '@m2': '-Dtest=M2RunnerTest',
+        '@m3': '-Dtest=M3RunnerTest',
+        '@m4': '-Dtest=M4RunnerTest',
+        '@m5': '-Dtest=M5RunnerTest',
+        '@m6': '-Dtest=M6RunnerTest'
+    ]
+    return runners.get(moduleTag, '')
+}
+
 pipeline {
     agent any
 
@@ -62,6 +74,7 @@ pipeline {
                 script {
                     def targetUrl = params.BASE_URL ?: 'http://localhost:8080'
                     def moduleTag = params.MODULE_TAG ?: '@m2'
+                    def runner = runnerFlag(moduleTag)
                     def tagFilter = moduleTag == 'all'
                         ? '@api and not @known-bug'
                         : "${moduleTag} and @api and not @known-bug"
@@ -71,7 +84,7 @@ pipeline {
                         usernamePassword(credentialsId: 'qa-app-client-creds', usernameVariable: 'CLIENT_U', passwordVariable: 'CLIENT_P')
                     ]) {
                         sh """
-                            mvn -B test \
+                            mvn -B test ${runner} \
                                 -Dcucumber.filter.tags="${tagFilter}" \
                                 -Dcucumber.plugin="pretty,html:target/cucumber-reports/api.html,json:target/cucumber-reports/api.json" \
                                 -Dbase.url="${targetUrl}" \
@@ -89,6 +102,7 @@ pipeline {
                     def targetUrl = params.BASE_URL ?: 'http://localhost:8080'
                     def moduleTag = params.MODULE_TAG ?: '@m2'
                     def isHeadless = params.HEADLESS != null ? params.HEADLESS : true
+                    def runner = runnerFlag(moduleTag)
                     def tagFilter = moduleTag == 'all'
                         ? '@ui and not @known-bug'
                         : "${moduleTag} and @ui and not @known-bug"
@@ -98,7 +112,7 @@ pipeline {
                         usernamePassword(credentialsId: 'qa-app-client-creds', usernameVariable: 'CLIENT_U', passwordVariable: 'CLIENT_P')
                     ]) {
                         sh """
-                            mvn -B test \
+                            mvn -B test ${runner} \
                                 -Dcucumber.filter.tags="${tagFilter}" \
                                 -Dcucumber.plugin="pretty,html:target/cucumber-reports/ui.html,json:target/cucumber-reports/ui.json" \
                                 -Dbase.url="${targetUrl}" \
@@ -122,6 +136,7 @@ pipeline {
                         def targetUrl = params.BASE_URL ?: 'http://localhost:8080'
                         def moduleTag = params.MODULE_TAG ?: '@m2'
                         def isHeadless = params.HEADLESS != null ? params.HEADLESS : true
+                        def runner = runnerFlag(moduleTag)
                         def tagFilter = moduleTag == 'all'
                             ? '@known-bug'
                             : "${moduleTag} and @known-bug"
@@ -131,7 +146,7 @@ pipeline {
                             usernamePassword(credentialsId: 'qa-app-client-creds', usernameVariable: 'CLIENT_U', passwordVariable: 'CLIENT_P')
                         ]) {
                             sh """
-                                mvn -B test \
+                                mvn -B test ${runner} \
                                     -Dcucumber.filter.tags="${tagFilter}" \
                                     -Dcucumber.plugin="pretty,html:target/cucumber-reports/known-bugs.html,json:target/cucumber-reports/known-bugs.json" \
                                     -Dbase.url="${targetUrl}" \
