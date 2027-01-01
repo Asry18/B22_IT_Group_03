@@ -161,6 +161,31 @@ Feature: M1 Admin Category Management UI
         When a guest opens the Category List page
         Then the guest should be redirected to the Admin login page
 
+      # TC_UI_MD1_16 : BUG_M1_001 - Reset does not clear the Search by name input box
+      @TC_UI_MD1_16 @known-bug @BUG_M1_001
+      Scenario: Clicking Reset on Categories page clears the search input box
+        Given main category "M1RstP" exists
+        And sub-category "M1RstC" exists under "M1RstP"
+        And Admin is logged into the Admin App
+        When Admin opens the Category List page
+        And Admin searches categories for "F"
+        And Admin clicks Reset on the Category List page
+        Then the category search input should be empty
+        When Admin filters categories by parent "M1RstP"
+        Then the category "M1RstC" should be visible in the current category list
+
+      # TC_UI_MD1_17 : BUG_M1_002 - Deleted main category remains in Parent category filter dropdown
+      @TC_UI_MD1_17 @known-bug @BUG_M1_002
+      Scenario: Deleted main category is removed from Parent category filter dropdown without page reload
+        Given no main category named "M1DelF" exists
+        And main category "M1DelF" exists
+        And Admin is logged into the Admin App
+        When Admin opens the Category List page
+        And Admin clicks Delete on the category "M1DelF"
+        And Admin confirms the category deletion
+        Then the category list should show the message "Category deleted successfully"
+        And the parent filter dropdown should not contain "M1DelF"
+
 
 
 

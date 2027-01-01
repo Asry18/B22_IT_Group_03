@@ -1,7 +1,10 @@
 package com.group03.qa.steps.m1_categories;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.group03.qa.api.AuthClient;
 import com.group03.qa.api.CategoryApiClient;
+import com.group03.qa.api.ClientCatalogApiClient;
+import com.group03.qa.api.UserManagementApiClient;
 import com.group03.qa.context.TestContext;
 import com.microsoft.playwright.APIResponse;
 import io.cucumber.java.en.Given;
@@ -10,6 +13,7 @@ import io.cucumber.java.en.When;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,6 +25,7 @@ public class CategoryApiSteps {
     private final TestContext ctx;
     private int countBefore;
     private long selectedId;
+    private String deactivatedClientToken;
 
     public CategoryApiSteps(TestContext ctx) {
         this.ctx = ctx;
@@ -134,6 +139,37 @@ public class CategoryApiSteps {
     public void createWithoutToken(String name) {
         countBefore = countCategories();
         record(categoryApi().create(name, null, null));
+    }
+
+    // ===== TC_API_MD1_16 (BUG_M1_003) =====
+    @Given("a fresh Client logs in and is then deactivated by Admin via API")
+    public void registerLoginAndDeactivateFreshClient() {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String username = "m1c_" + suffix;
+        String password = "User@1234";
+
+        ClientCatalogApiClient catalogApi = new ClientCatalogApiClient(ctx.api);
+        APIResponse reg = catalogApi.registerClient(
+                "M1 Test " + suffix,
+                username + "@example.com",
+                username,
+                password
+        );
+        assertEquals(201, reg.status(), "Failed to register fresh M1 test client: " + reg.text());
+
+        deactivatedClientToken = new AuthClient(ctx.api).loginClient(username, password);
+
+        UserManagementApiClient userApi = new UserManagementApiClient(ctx.api);
+        JsonNode user = userApi.findUser(username, ctx.adminToken);
+        assertTrue(user != null && user.path("id").asLong() > 0, "Registered client not found in Admin users: " + username);
+
+        APIResponse deact = userApi.deactivate(user.path("id").asLong(), ctx.adminToken);
+        assertEquals(200, deact.status(), "Failed to deactivate M1 test client: " + deact.text());
+    }
+
+    @When("I request the category list with the deactivated Client token")
+    public void listAsDeactivatedClient() {
+        record(categoryApi().list(1, 10, deactivatedClientToken));
     }
 
     // ====  Expected result =====

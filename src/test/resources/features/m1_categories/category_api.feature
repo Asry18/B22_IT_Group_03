@@ -157,6 +157,14 @@ Feature: M1 Admin Category Management API
     And the API response should have success false and message "Authentication required"
     And no new category should be created
 
+  # TC_API_MD1_16 : BUG_M1_003 - deactivated Client token granted Admin access on /api/admin/categories
+  @TC_API_MD1_16 @known-bug @BUG_M1_003
+  Scenario: Deactivated Client token is rejected on Admin categories API
+    Given a fresh Client logs in and is then deactivated by Admin via API
+    When I request the category list with the deactivated Client token
+    Then the API response status should be 401
+    And the API response should have success false and message "Your account is inactive. Please contact support."
+
 
 
 

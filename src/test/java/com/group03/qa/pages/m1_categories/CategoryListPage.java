@@ -117,5 +117,17 @@ public class CategoryListPage {
         page.navigate(ConfigManager.baseUrl() + "/admin/categories" + query);
     }
 
+    public void clickReset() {
+        reloadBy(() -> page.locator("[data-testid='category-reset-button']").click());
+    }
+
+    public String searchInputValue() {
+        return page.locator("[data-testid='category-search']").inputValue();
+    }
+
+    public List<String> parentFilterOptions() {
+        return page.locator("[data-testid='category-parent-filter'] option").allTextContents()
+                .stream().map(String::trim).toList();
+    }
 
 }

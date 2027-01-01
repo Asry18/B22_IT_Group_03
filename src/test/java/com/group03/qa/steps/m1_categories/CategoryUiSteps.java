@@ -290,6 +290,32 @@ public class CategoryUiSteps {
         assertEquals(0, ctx.page.locator("[data-testid='categories-table']").count());
     }
 
+    // ===== TC_UI_MD1_16 (BUG_M1_001) =====
+    @When("Admin clicks Reset on the Category List page")
+    public void clickReset() {
+        list().clickReset();
+    }
+
+    @Then("the category search input should be empty")
+    public void verifySearchInputEmpty() {
+        assertEquals("", list().searchInputValue(),
+                "BUG_M1_001: Search by name input box was not cleared after clicking Reset");
+    }
+
+    @Then("the category {string} should be visible in the current category list")
+    public void verifyVisibleInCurrentList(String name) {
+        assertTrue(list().names().contains(name),
+                "Expected category '" + name + "' in current filtered list, got: " + list().names());
+    }
+
+    // ===== TC_UI_MD1_17 (BUG_M1_002) =====
+    @Then("the parent filter dropdown should not contain {string}")
+    public void verifyParentFilterDoesNotContain(String name) {
+        List<String> options = list().parentFilterOptions();
+        assertFalse(options.contains(name),
+                "BUG_M1_002: Deleted main category '" + name + "' still appears in Parent category filter dropdown without page reload: " + options);
+    }
+
 
 
     private int countCategories() {
