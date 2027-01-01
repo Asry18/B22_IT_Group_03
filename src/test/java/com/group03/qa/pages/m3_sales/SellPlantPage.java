@@ -21,7 +21,7 @@ public class SellPlantPage {
 
     public void open() {
         page.navigate(ConfigManager.baseUrl() + "/admin/sales/new");
-        page.locator("[data-testid='sale-form']").waitFor(
+        page.locator("[data-testid='sell-form']").waitFor(
                 new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)
         );
     }
@@ -29,8 +29,8 @@ public class SellPlantPage {
     /** Dropdown options without the "select a plant" placeholder. */
     public List<String> getPlantOptions() {
         // Wait until the in-stock plants have loaded (> 1 option)
-        page.waitForCondition(() -> page.locator("[data-testid='sale-plant'] option").count() > 1);
-        return page.locator("[data-testid='sale-plant'] option:not([value=''])").allInnerTexts()
+        page.waitForCondition(() -> page.locator("[data-testid='sell-plant-select'] option").count() > 1);
+        return page.locator("[data-testid='sell-plant-select'] option:not([value=''])").allInnerTexts()
                 .stream()
                 .map(String::trim)
                 .toList();
@@ -38,19 +38,19 @@ public class SellPlantPage {
 
     public void selectPlant(String optionLabel) {
         page.waitForCondition(() -> getPlantOptions().contains(optionLabel));
-        page.locator("[data-testid='sale-plant']").selectOption(new SelectOption().setLabel(optionLabel));
+        page.locator("[data-testid='sell-plant-select']").selectOption(new SelectOption().setLabel(optionLabel));
     }
 
     public void fillQuantity(String quantity) {
-        page.locator("[data-testid='sale-quantity']").fill(quantity);
+        page.locator("[data-testid='sell-quantity']").fill(quantity);
     }
 
     public void submit() {
-        page.locator("[data-testid='sale-save']").click();
+        page.locator("[data-testid='sell-submit']").click();
     }
 
     public void cancel() {
-        page.locator("[data-testid='sale-cancel']").click();
+        page.locator("[data-testid='sell-cancel']").click();
     }
 
     public Locator summaryLine() {
@@ -58,10 +58,10 @@ public class SellPlantPage {
     }
 
     public Locator plantError() {
-        return page.locator("[data-testid='sale-plant-error']");
+        return page.locator("[data-testid='sell-plant-error']");
     }
 
     public Locator quantityError() {
-        return page.locator("[data-testid='sale-quantity-error']");
+        return page.locator("[data-testid='sell-quantity-error']");
     }
 }

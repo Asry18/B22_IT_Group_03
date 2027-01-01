@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class SalesUiSteps {
 
-    /** Page date format from SRS v2.2 section 2.5, e.g. "26 Nov 2026, 09:42". */
+    /** Page date format from SRS v2.2 section 2.5, e.g. "01 Jan 2027, 09:42". */
     private static final DateTimeFormatter PAGE_DATE = DateTimeFormatter
-            .ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH)
+            .ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH)
             .withZone(ZoneId.of("Asia/Colombo"));
 
     private final List<String> includedDates = new ArrayList<>();

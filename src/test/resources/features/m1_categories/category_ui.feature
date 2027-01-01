@@ -111,16 +111,16 @@ Feature: M1 Admin Category Management UI
     # TC_UI_MD1_11 : rename
      @TC_UI_MD1_11
      Scenario: Rename a category
-       Given no main category named "Outdoor" exists
-       And main category "Outdoor" exists
+       Given no main category named "M1Old" exists
+       And main category "M1Old" exists
        And main category "Indoor" exists
-       And no main category named "Garden" exists
+       And no main category named "M1New" exists
        And Admin is logged into the Admin App
        When Admin opens the Category List page
-       And Admin renames the category "Outdoor" to "Garden"
+       And Admin renames the category "M1Old" to "M1New"
        Then the category list should show the message "Category updated successfully"
-       And "Garden" should be listed as a main category
-       And the category "Outdoor" should not be listed
+       And "M1New" should be listed as a main category
+       And the category "M1Old" should not be listed
 
     @TC_UI_MD1_12
     Scenario: Editing a missing category shows not found
@@ -144,16 +144,16 @@ Feature: M1 Admin Category Management UI
      # TC_UI_MD1_14 : delete is blocked
       @TC_UI_MD1_14
       Scenario: Category with a sub-category cannot be deleted
-        Given main category "Shrubs" exists
-        And sub-category "Roses" exists under "Shrubs"
-        And category "Shrubs" has exactly 1 sub-categories
+        Given main category "M1Par" exists
+        And sub-category "M1Chd" exists under "M1Par"
+        And category "M1Par" has exactly 1 sub-categories
         And Admin is logged into the Admin App
         When Admin opens the Category List page
-        And Admin clicks Delete on the category "Shrubs"
-        Then a delete confirmation for "Shrubs" should be displayed
+        And Admin clicks Delete on the category "M1Par"
+        Then a delete confirmation for "M1Par" should be displayed
         When Admin confirms the category deletion
         Then the category list should show the message "Category cannot be deleted because it has 1 sub-category."
-        And the category "Shrubs" should be listed
+        And the category "M1Par" should be listed
 
       # TC_UI_MD1_15 : guest is redirected (no login step here)
       @TC_UI_MD1_15
