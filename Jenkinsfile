@@ -1,5 +1,6 @@
 def runnerFlag(String moduleTag) {
     def runners = [
+        'all': '-Dtest=AllModulesRunnerTest',
         '@m1': '-Dtest=M1RunnerTest',
         '@m2': '-Dtest=M2RunnerTest',
         '@m3': '-Dtest=M3RunnerTest',
@@ -7,7 +8,7 @@ def runnerFlag(String moduleTag) {
         '@m5': '-Dtest=M5RunnerTest',
         '@m6': '-Dtest=M6RunnerTest'
     ]
-    return runners.get(moduleTag, '')
+    return runners.get(moduleTag, '-Dtest=AllModulesRunnerTest')
 }
 
 pipeline {
