@@ -13,7 +13,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Playwright APIRequestContext client for Module M6 (Client Plant Catalog, Details, Purchase, My Purchases).
+ * Playwright APIRequestContext client for Module M6 (Client Plant Catalog,
+ * Details, Purchase, My Purchases).
  */
 public class ClientCatalogApiClient {
 
@@ -32,7 +33,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * GET /api/client/public/plants with a query string (Guest - no Authorization header).
+     * GET /api/client/public/plants with a query string (Guest - no Authorization
+     * header).
      */
     public APIResponse getPublicPlants(String queryString) {
         String path = (queryString == null || queryString.isBlank())
@@ -42,7 +44,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * GET /api/client/public/plants?search=<encoded> (Guest - no Authorization header).
+     * GET /api/client/public/plants?search=<encoded> (Guest - no Authorization
+     * header).
      */
     public APIResponse searchPublicPlants(String searchTerm) {
         String encoded = URLEncoder.encode(searchTerm, StandardCharsets.UTF_8);
@@ -50,7 +53,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * GET /api/client/public/plants with an explicit Bearer token (e.g. invalid token testing).
+     * GET /api/client/public/plants with an explicit Bearer token (e.g. invalid
+     * token testing).
      */
     public APIResponse getPublicPlantsWithToken(String token) {
         return api.get("/api/client/public/plants", authOptions(token));
@@ -71,7 +75,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * POST /api/client/public/auth/register (simulates Client web app registration with X-Requested-With header).
+     * POST /api/client/public/auth/register (simulates Client web app registration
+     * with X-Requested-With header).
      */
     public APIResponse registerClient(String fullName, String email, String username, String password) {
         Map<String, Object> body = new HashMap<>();
@@ -84,8 +89,7 @@ public class ClientCatalogApiClient {
                 "/api/client/public/auth/register",
                 RequestOptions.create()
                         .setHeader("X-Requested-With", "XMLHttpRequest")
-                        .setData(body)
-        );
+                        .setData(body));
     }
 
     /**
@@ -96,9 +100,17 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * POST /api/client/purchases (Client protected endpoint; pass null token to test 401).
+     * POST /api/client/purchases (Client protected endpoint; pass null token to
+     * test 401).
      */
     public APIResponse createPurchase(long plantId, int quantity, String token) {
+        return createPurchaseWithQuantity(plantId, quantity, token);
+    }
+
+    /**
+     * POST /api/client/purchases with an arbitrary quantity value (e.g. decimal 1.5 for validation testing).
+     */
+    public APIResponse createPurchaseWithQuantity(long plantId, Object quantity, String token) {
         Map<String, Object> body = new HashMap<>();
         body.put("plantId", plantId);
         body.put("quantity", quantity);
@@ -106,7 +118,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * GET /api/client/purchases (Client protected endpoint; default sort purchaseDate desc).
+     * GET /api/client/purchases (Client protected endpoint; default sort
+     * purchaseDate desc).
      */
     public APIResponse getMyPurchases(String token) {
         return api.get("/api/client/purchases", authOptions(token));
@@ -123,7 +136,8 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * GET /api/admin/sales?search=<encoded> (Admin helper for cross-app verification & cleanup).
+     * GET /api/admin/sales?search=<encoded> (Admin helper for cross-app
+     * verification & cleanup).
      */
     public APIResponse searchAdminSales(String searchTerm, String adminToken) {
         String encoded = URLEncoder.encode(searchTerm, StandardCharsets.UTF_8);
@@ -131,14 +145,16 @@ public class ClientCatalogApiClient {
     }
 
     /**
-     * DELETE /api/admin/sales/{id} (Admin helper for cleaning up test purchases before deleting plants).
+     * DELETE /api/admin/sales/{id} (Admin helper for cleaning up test purchases
+     * before deleting plants).
      */
     public APIResponse deleteAdminSale(long saleId, String adminToken) {
         return api.delete("/api/admin/sales/" + saleId, authOptions(adminToken));
     }
 
     /**
-     * DELETE /api/admin/categories/{id} (Admin helper for cleaning up temporary categories).
+     * DELETE /api/admin/categories/{id} (Admin helper for cleaning up temporary
+     * categories).
      */
     public APIResponse deleteAdminCategory(long categoryId, String adminToken) {
         return api.delete("/api/admin/categories/" + categoryId, authOptions(adminToken));

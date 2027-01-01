@@ -218,6 +218,13 @@ public class ClientCatalogApiSteps {
         registerSaleCleanupIfCreated(ctx.lastResponse, ctx.lastResponseJson);
     }
 
+    @When("the Client purchases decimal quantity {double} of the seeded M6 plant via API")
+    public void clientPurchasesDecimalQuantitySeededPlant(double quantity) {
+        ctx.lastResponse = catalogApi().createPurchaseWithQuantity(seededPlantId, quantity, ensureClientToken());
+        ctx.lastResponseJson = ClientCatalogApiClient.parseJson(ctx.lastResponse);
+        registerSaleCleanupIfCreated(ctx.lastResponse, ctx.lastResponseJson);
+    }
+
     @When("the Client purchases quantity {int} of unknown plant ID {long} via API")
     public void clientPurchasesUnknownPlant(int quantity, long unknownId) {
         ctx.lastResponse = catalogApi().createPurchase(unknownId, quantity, ensureClientToken());

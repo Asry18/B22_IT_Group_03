@@ -123,3 +123,21 @@ Feature: M6 Client Plant Catalog and Purchase API
     Then the API response status should be 200
     And the API response should have success true and message "Purchases retrieved successfully"
     And the My Purchases API response should contain only Client A's purchases sorted newest first with valid fields
+
+  @TC_API_MD6_16
+  Scenario: Public catalog shows Out of Stock status with canBuy false and hidden quantity when stock is 0
+    Given a seeded M6 plant exists with prefix "Cactus OOS" price 10.00 and stock quantity 0
+    When a Guest searches the public plant catalog for the seeded M6 plant
+    Then the API response status should be 200
+    And the API response should have success true and message "Plants retrieved successfully"
+    And the searched plant should show stockStatus "OUT_OF_STOCK", stockLabel "Out of Stock", canBuy false, and hidden availableQuantity
+
+  @TC_API_MD6_17
+  Scenario: Purchase API rejects a decimal quantity with 400 and leaves stock unchanged
+    Given I am authenticated as Client via API
+    And a seeded M6 plant exists with prefix "Aloe DecQty" price 12.50 and stock quantity 5
+    When the Client purchases decimal quantity 1.5 of the seeded M6 plant via API
+    Then the API response status should be 400
+    And the API response should have success false and message "Validation failed"
+    And the M6 API validation error for field "quantity" should be "Quantity must be a whole number"
+    And the buy-info API for the seeded M6 plant should still report availableStock 5
